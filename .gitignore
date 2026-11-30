@@ -1,0 +1,27 @@
+# Monorepo-wide ignores. Each project also has its own .gitignore.
+
+# secrets (every .env; the .env.example files are committed)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+*.tsbuildinfo
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+
+# editors / OS
+.idea/
+.DS_Store
+Thumbs.db

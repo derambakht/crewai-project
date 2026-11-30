@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "name": "hr-system",
+      "title": "HR System API",
+      "description": "سیستم ساده منابع انسانی: مدیریت دپارتمان‌ها، کارمندان، درخواست‌های مرخصی و گزارش‌ها",
+      "tags": ["hr"],
+      "enabled": true,
+      "kind": "rest",
+      "baseUrl": "http://hr-system:8000",
+      "auth": { "type": "none" },
+      "headers": {},
+      "openapi": {
+        "url": "http://hr-system:8000/openapi.json",
+        "includeTags": [],
+        "useAuthForSpec": false
+      },
+      "operations": [],
+      "forwardConsumer": true
+    },
+    {
+      "name": "local-mcp-5200",
+      "title": "Academy Finance MCP",
+      "description": "سرور MCP سیستم مالی آموزشگاه (mcp-sample) در http://finance-mcp:5200/mcp",
+      "tags": ["finance"],
+      "enabled": true,
+      "kind": "mcp",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://finance-mcp:5200/mcp",
+        "headers": {}
+      },
+      "auth": { "type": "none" },
+      "exposeResources": true,
+      "exposePrompts": true
+    }
+  ],
+  "consumers": [
+    {
+      "id": "crewai",
+      "name": "سیستم مرکزی هوش مصنوعی سازمان",
+      "keyHash": "fc0b6d676f86c82c7d94fe754fc6107631ad484730de327bec7afa4c2592db52",
+      "keyPrefix": "mcphub_kQ8C9eD",
+      "allowedServices": ["*"],
+      "deniedTools": [],
+      "readOnly": false,
+      "enabled": true,
+      "createdAt": "2026-11-09T16:55:21.948Z"
+    }
+  ]
+}

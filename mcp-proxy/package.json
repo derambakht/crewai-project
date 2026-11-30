@@ -1,0 +1,40 @@
+{
+  "name": "mcp-hub",
+  "version": "1.0.0",
+  "description": "Central organizational MCP hub: exposes internal REST APIs and existing MCP servers to AI systems through one governed MCP endpoint.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-hub": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "start:stdio": "node dist/index.js --stdio",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "example:api": "tsx examples/sample-rest-api.ts",
+    "example:mcp": "tsx examples/sample-mcp-server.ts"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "pino": "^10.4.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

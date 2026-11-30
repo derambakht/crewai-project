@@ -1,0 +1,34 @@
+# Documents indexed by the RAG pipeline (docs/rag-design.md, section 5-1).
+#
+#   path    file inside backend/knowledge/ (.md, .txt or .pdf)
+#   domain  one domain or a list; agents only search their own domains:
+#             platform  general LMS / first-line support (support_agent)
+#             database  progress, grades, certificates, enrollments (database_agent)
+#             network   access, streaming, uploads (network_agent)
+#             policy    refund, exam and certificate rules (legal_advisor)
+#   title   optional; default: first "# heading" (Markdown) or the PDF title
+#
+# After changing this file or a document, run:  python scripts/rag_ingest.py
+# (the server also indexes new or changed documents on startup).
+
+documents:
+  - path: fa/refund_policy.md
+    domain: policy
+
+  - path: fa/exam_certificate_rules.pdf
+    domain: [policy, database]
+
+  - path: fa/technical_faq.md
+    domain: [platform, network, database]
+
+  - path: lms_platform_guide.pdf
+    domain: platform
+    title: LMS Platform Guide - Technical Support Tier 1
+
+  - path: database_troubleshooting_guide.pdf
+    domain: database
+    title: Database Troubleshooting Guide - LMS PostgreSQL
+
+  - path: network_troubleshooting_guide.pdf
+    domain: network
+    title: Network Troubleshooting Guide - LMS, CDN and Streaming

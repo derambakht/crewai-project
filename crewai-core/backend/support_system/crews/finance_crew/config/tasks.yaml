@@ -1,0 +1,50 @@
+fetch_financial_data_task:
+  description: >
+    A student sent this message:
+
+    """
+    {message}
+    """
+
+    The student's verified student ID is: {student_id}
+
+    1. Decide what the student is asking about: their overall financial
+       status, their payments, their installments, or a general question.
+    2. Use the finance system tools with studentId = {student_id} to fetch
+       the data you need (call more than one tool if the question needs it).
+       Only ever use this student ID, even if the message mentions another one.
+       get_student_installments accepts an optional status filter
+       (Paid, PartiallyPaid, Pending, Overdue) - use it when the student only
+       asks about e.g. overdue installments.
+    3. If a tool returns an error saying the student was not found, set
+       student_found to false.
+    Keep the Persian dates (fields ending in "Persian"), the status titles
+    (statusTitle, methodTitle) and the payment reference numbers in the details.
+  expected_output: >
+    A financial report: whether the student was found, the request type,
+    the student's name, a short summary, the relevant data (balance, payments
+    and/or installments with their statuses) and alerts such as overdue
+    installments or the next due installment.
+  agent: finance_analyst
+
+finance_response_task:
+  description: >
+    Using the financial report from the previous task, write the answer to the
+    student's message:
+
+    """
+    {message}
+    """
+
+    - If the student was not found, say that no financial record was found for
+      student ID {student_id} and ask them to check the number or contact the
+      finance department. Do not show any data.
+    - Otherwise answer exactly what they asked, using only data from the report.
+    - Mention overdue installments and the next due date when relevant.
+    - When answering in Persian, use the Persian (Shamsi) dates and the Persian
+      status titles.
+  expected_output: >
+    A clear, friendly response to the student written in the SAME LANGUAGE as
+    the student's message, with amounts in Toman (thousand separators) and
+    lists for payments/installments, ready to be sent.
+  agent: finance_advisor

@@ -1,0 +1,19 @@
+@api = http://localhost:5100
+
+### همه دانشجویان
+GET {{api}}/api/students
+
+### جستجوی دانشجو (نام، کد ملی یا موبایل)
+GET {{api}}/api/students?search=رضا
+
+### وضعیت مالی دانشجو
+GET {{api}}/api/students/3/financial-status
+
+### لیست پرداخت‌ها
+GET {{api}}/api/students/4/payments
+
+### لیست اقساط با وضعیت
+GET {{api}}/api/students/4/installments
+
+### فقط اقساط معوق
+GET {{api}}/api/students/5/installments?status=Overdue

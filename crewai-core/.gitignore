@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+support_flow.html
+
+# backend runtime data (conversations, run traces, custom MCP servers)
+backend/data/
+# CrewAI local storage (knowledge embeddings, task logs, memory)
+backend/.crewai/
+# RAG: local vector database (development) and downloaded models (reranker)
+backend/.rag/
+backend/eval/last_report.json
+# documents uploaded from the UI (organization files, may be confidential)
+backend/knowledge/uploads/
+.pytest_cache/
+
+# frontend
+frontend/node_modules/
+frontend/dist/

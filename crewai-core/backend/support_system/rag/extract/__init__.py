@@ -1,0 +1,1 @@
+"""Text extraction from uploaded documents (PDF, scans, Word, Excel, images)."""

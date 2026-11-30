@@ -1,0 +1,29 @@
+# Qdrant server for production (APP_ENV=production).
+#
+#   docker compose -f docker-compose.qdrant.yml up -d
+#
+# then in backend/.env:
+#   APP_ENV=production
+#   QDRANT_URL=http://localhost:6333
+#   QDRANT_API_KEY=<the same value as QDRANT__SERVICE__API_KEY below>
+#
+# Keep the image version in line with qdrant-client (1.14.x); the client warns
+# about a minor-version mismatch. Put TLS (a reverse proxy) in front of the
+# server when it is reached over a network.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.14.1
+    restart: unless-stopped
+    ports:
+      - "6333:6333"   # HTTP / REST
+      - "6334:6334"   # gRPC
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+      - qdrant_snapshots:/qdrant/snapshots
+
+volumes:
+  qdrant_storage:
+  qdrant_snapshots:

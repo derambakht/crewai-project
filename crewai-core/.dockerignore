@@ -1,0 +1,23 @@
+# secrets: passed in by docker-compose (env_file), never baked into the image
+**/.env
+
+# Python
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+
+# backend runtime data (volumes in docker-compose.yml)
+backend/data
+backend/.rag
+backend/.crewai
+backend/knowledge/uploads
+backend/eval/last_report.json
+
+# frontend
+frontend/node_modules
+frontend/dist
+**/*.tsbuildinfo
+
+Dockerfile
+docs

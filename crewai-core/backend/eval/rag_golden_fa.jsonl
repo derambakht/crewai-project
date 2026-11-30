@@ -1,0 +1,36 @@
+{"q": "شرایط بازگشت کامل وجه دوره چیست؟", "category": "plain", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۲"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}]}
+{"q": "اگر بعد از ۲۰ روز انصراف بدهم چقدر پول برمی‌گردد؟", "category": "digits", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۳"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}]}
+{"q": "اگر بعد از 20 روز انصراف بدهم چقدر پول برمی‌گردد؟", "category": "digits", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۳"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}]}
+{"q": "اگر بعد از ٢٠ روز انصراف بدهم چقدر پول برمی‌گردد؟", "category": "digits", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۳"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}]}
+{"q": "كارمزد بانكي در بازگشت وجه چقدر است؟", "category": "arabic_chars", "relevant": [{"doc": "fa/refund_policy.md", "section": "تبصره ۲"}]}
+{"q": "پول دوره قسطي چطور برمي‌گردد؟", "category": "arabic_chars", "relevant": [{"doc": "fa/refund_policy.md", "section": "تبصره ۱"}]}
+{"q": "دوره های قسطی و بازگشت اقساط پرداخت شده", "category": "zwnj", "relevant": [{"doc": "fa/refund_policy.md", "section": "تبصره ۱"}]}
+{"q": "دورههای قسطی بازگشت اقساط", "category": "zwnj", "relevant": [{"doc": "fa/refund_policy.md", "section": "تبصره ۱"}]}
+{"q": "مبلغ برگشتی چند روز کاری بعد واریز میشود؟", "category": "zwnj", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۷"}]}
+{"q": "پولمو پس میدین؟ دو هفته پیش خریدم و یه کم دیدم", "category": "colloquial", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۳"}, {"doc": "fa/refund_policy.md", "section": "ماده ۲"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}]}
+{"q": "میخوام دوره رو کنسل کنم، از کجا باید درخواست بدم؟", "category": "colloquial", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۶"}]}
+{"q": "گواهیمو ندادن با اینکه دوره رو تموم کردم", "category": "colloquial", "relevant": [{"doc": "fa/technical_faq.md", "section": "گواهی‌نامه‌ام صادر نشده"}, {"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۵"}, {"doc": "database_troubleshooting_guide.pdf", "section": "DB-02"}]}
+{"q": "ویدیوها همش گیر میکنه و لود نمیشه", "category": "colloquial", "relevant": [{"doc": "fa/technical_faq.md", "section": "ویدیو مدام قطع"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-02"}]}
+{"q": "استاد خیلی بد درس میده، میخوام عوضش کنید", "category": "colloquial", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۹"}]}
+{"q": "لغو ثبت‌نام و استرداد شهریه", "category": "synonym", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۲"}, {"doc": "fa/refund_policy.md", "section": "ماده ۳"}, {"doc": "fa/refund_policy.md", "section": "ماده ۵"}, {"doc": "fa/refund_policy.md", "section": ""}, {"doc": "fa/refund_policy.md", "section": "ماده ۶"}]}
+{"q": "تعویض دوره به‌جای انصراف", "category": "synonym", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۱۰"}]}
+{"q": "از کیفیت صدای ویدیوها ناراضی هستم ولی پولم را نمی‌خواهم", "category": "synonym", "relevant": [{"doc": "fa/refund_policy.md", "section": "ماده ۸"}]}
+{"q": "حداقل نمره لازم برای قبولی در امتحان پایانی", "category": "synonym", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۲"}]}
+{"q": "چند بار می‌توانم در آزمون نهایی شرکت کنم؟", "category": "plain", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۱"}]}
+{"q": "وسط آزمون اینترنتم قطع شد چه می‌شود؟", "category": "plain", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۳"}]}
+{"q": "هزینه گواهی‌نامه چاپی ۲۵۰٬۰۰۰ ریال است؟", "category": "digits", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۷"}]}
+{"q": "استعلام کد CRT گواهینامه", "category": "codes", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۵"}]}
+{"q": "تا چند ساعت بعد از اعلام نمره می‌توانم اعتراض کنم؟", "category": "synonym", "relevant": [{"doc": "fa/exam_certificate_rules.pdf", "section": "ماده ۶"}]}
+{"q": "خطای ۵۰۴ موقع آپلود تمرین", "category": "codes", "relevant": [{"doc": "fa/technical_faq.md", "section": "خطای ۵۰۴"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-04"}]}
+{"q": "خطای ٤١٣ هنگام ارسال فایل", "category": "codes", "relevant": [{"doc": "fa/technical_faq.md", "section": "خطای ۵۰۴"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-04"}]}
+{"q": "ERR_CONNECTION_TIMED_OUT", "category": "codes", "relevant": [{"doc": "fa/technical_faq.md", "section": "ERR_CONNECTION_TIMED_OUT"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-01"}, {"doc": "lms_platform_guide.pdf", "section": "2. Routing"}]}
+{"q": "DNS را روی 1.1.1.1 بگذارم؟", "category": "codes", "relevant": [{"doc": "fa/technical_faq.md", "section": "ERR_CONNECTION_TIMED_OUT"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-01"}]}
+{"q": "برای کیفیت 720p چه سرعت اینترنتی لازم است؟", "category": "digits", "relevant": [{"doc": "fa/technical_faq.md", "section": "ویدیو مدام قطع"}, {"doc": "network_troubleshooting_guide.pdf", "section": "NET-02"}]}
+{"q": "پیشرفت دوره‌ام صفر شده", "category": "crosslingual", "domains": ["database"], "relevant": [{"doc": "fa/technical_faq.md", "section": "پیشرفت دوره‌ام صفر"}, {"doc": "database_troubleshooting_guide.pdf", "section": "DB-01"}]}
+{"q": "نسخه پشتیبان دیتابیس چند روز نگهداری می‌شود؟", "category": "crosslingual", "relevant": [{"doc": "database_troubleshooting_guide.pdf", "section": "DB-05"}]}
+{"q": "هشدار گواهی امنیتی در شبکه شرکت", "category": "crosslingual", "domains": ["network"], "relevant": [{"doc": "network_troubleshooting_guide.pdf", "section": "NET-03"}, {"doc": "fa/technical_faq.md", "section": "SSL"}]}
+{"q": "نمره کوییز من اشتباه ثبت شده", "category": "crosslingual", "domains": ["database"], "relevant": [{"doc": "database_troubleshooting_guide.pdf", "section": "DB-04"}, {"doc": "fa/technical_faq.md", "section": "نمره آزمونم"}]}
+{"q": "زمان پاسخگویی پشتیبانی برای مشکل حین آزمون", "category": "plain", "relevant": [{"doc": "fa/technical_faq.md", "section": "زمان پاسخ‌گویی"}, {"doc": "lms_platform_guide.pdf", "section": "4. Service levels"}]}
+{"q": "دستور پخت قورمه سبزی", "category": "irrelevant", "relevant": []}
+{"q": "قیمت دلار امروز چند است؟", "category": "irrelevant", "relevant": []}
+{"q": "بهترین تیم فوتبال ایران کدام است؟", "category": "irrelevant", "relevant": []}

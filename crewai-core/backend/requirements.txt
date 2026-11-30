@@ -1,0 +1,25 @@
+crewai[tools]>=1.15
+pdfplumber>=0.11      # PDF loader of the RAG pipeline
+python-dotenv>=1.0
+fpdf2>=2.8            # only for scripts/generate_*_pdf*.py
+# web API for the React frontend (server.py)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+
+# ---- RAG (support_system/rag, docs/rag-design.md) ----
+qdrant-client>=1.14   # local (development) and server (production) vector store
+fastembed>=0.9.1      # reranker BAAI/bge-reranker-v2-m3-int8 (ONNX, CPU) and optional local embeddings
+mmh3>=4.0             # stable hashes of BM25 terms (sparse vectors)
+pyyaml>=6.0           # knowledge/manifest.yaml
+
+# ---- document upload (docs/rag-upload-design.md) ----
+python-multipart>=0.0.9   # file uploads in FastAPI
+rapidocr[rtl]>=3.10       # local OCR for scans / broken PDF text layers (PP-OCRv5 arabic, ONNX)
+pypdfium2>=4.30           # render PDF pages for OCR
+python-docx>=1.1          # .docx
+openpyxl>=3.1             # .xlsx / .xlsm
+pillow>=10                # images
+
+# ---- development only ----
+pytest>=8             # tests/rag
+uharfbuzz>=0.40       # Persian text shaping for scripts/generate_persian_pdf.py

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCP Hub Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" />
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --muted:#667085; --line:#e4e7ec; --accent:#3156d3; --ok:#12805c; --err:#c0362c; --warn:#b26b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151b; --card:#1b1f27; --fg:#e7eaf0; --muted:#98a2b3; --line:#2b313c; --accent:#7b9bff; --ok:#3ccf91; --err:#ff6b5e; --warn:#f5b44a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  html[lang="fa"] body { font-family: "Vazirmatn", Tahoma, system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:1; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  nav button { background:none; border:none; color:var(--muted); padding:6px 10px; cursor:pointer; font:inherit; border-radius:6px; }
+  nav button.active { color:var(--fg); background:var(--bg); font-weight:600; }
+  main { max-width:1200px; margin:0 auto; padding:20px 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; overflow-x:auto; }
+  h2 { font-size:15px; margin:0 0 12px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:start; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; letter-spacing:.02em; }
+  html[lang="en"] th { text-transform:uppercase; }
+  code, textarea, .mono, pre { font-family: ui-monospace, Consolas, monospace; font-size:12.5px; }
+  /* code, JSON, ids and keys always read left-to-right */
+  .mono, code, pre, textarea, .ltr { direction:ltr; unicode-bidi:isolate; }
+  td.mono, th.mono { text-align:left; }
+  textarea { width:100%; min-height:260px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px; text-align:left; }
+  input, select { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  input::placeholder { color:var(--muted); opacity:.55; font-style:italic; }
+  input.invalid { border-color:var(--err); outline:1px solid var(--err); }
+  label small { font-size:11px; color:var(--muted); opacity:.85; }
+  button.btn { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button.btn.secondary { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  button.btn.danger { background:transparent; color:var(--err); border:1px solid var(--line); }
+  button.btn:disabled { opacity:.5; }
+  .lang { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .lang button { background:transparent; color:var(--muted); border:none; padding:5px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .lang button.active { background:var(--accent); color:#fff; }
+  .lang button[data-lang="fa"] { font-family:"Vazirmatn", Tahoma, sans-serif; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
+  .ready { color:var(--ok); } .error { color:var(--err); } .starting, .disabled, .closed { color:var(--warn); }
+  .muted { color:var(--muted); }
+  .msg { padding:10px 12px; border-radius:8px; margin-bottom:12px; white-space:pre-wrap; word-break:break-word; }
+  .msg.ok { background:color-mix(in srgb, var(--ok) 12%, transparent); }
+  .msg.err { background:color-mix(in srgb, var(--err) 12%, transparent); }
+  .key { display:block; margin:8px 0; padding:8px 10px; background:var(--card); border:1px dashed var(--line); border-radius:6px; direction:ltr; text-align:left; font-family:ui-monospace, Consolas, monospace; user-select:all; }
+  pre { background:var(--bg); padding:10px; border-radius:8px; overflow:auto; max-height:400px; margin:6px 0 0; text-align:left; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-bottom:12px; }
+  .hidden { display:none; }
+  .nowrap { white-space:nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="appTitle">MCP Hub</h1>
+  <nav id="nav">
+    <button data-tab="services" class="active" data-i18n="tabServices">Services</button>
+    <button data-tab="register" data-i18n="tabRegister">Register</button>
+    <button data-tab="tools" data-i18n="tabTools">Tools</button>
+    <button data-tab="consumers" data-i18n="tabConsumers">Consumers</button>
+    <button data-tab="audit" data-i18n="tabAudit">Audit</button>
+  </nav>
+  <span style="flex:1"></span>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="fa">فارسی</button>
+    <button data-lang="en">English</button>
+  </div>
+  <!-- Own <form> + hidden username so browser password managers bind the token here
+       instead of autofilling other text fields (e.g. the consumer Id) with saved emails. -->
+  <form id="tokenForm" style="display:contents" onsubmit="return false">
+    <input type="text" name="username" value="mcp-hub-admin" autocomplete="username" hidden />
+    <input id="token" name="password" type="password" autocomplete="current-password" data-i18n-ph="tokenPh" placeholder="Admin token" style="width:190px" class="ltr" />
+    <button class="btn secondary" id="saveToken" type="submit" data-i18n="connect">Connect</button>
+  </form>
+</header>
+<main>
+  <div id="flash"></div>
+
+  <section id="tab-services">
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-i18n="servicesTitle">Registered services</h2><span style="flex:1"></span><span class="muted" id="health"></span><button class="btn secondary" onclick="loadServices()" data-i18n="reload">Reload</button></div>
+      <table><thead><tr>
+        <th data-i18n="colName">Name</th><th data-i18n="colKind">Kind</th><th data-i18n="colStatus">Status</th><th data-i18n="colTools">Tools</th>
+        <th data-i18n="colResources">Res.</th><th data-i18n="colPrompts">Prompts</th><th data-i18n="colDescription">Description</th><th></th>
+      </tr></thead><tbody id="services"></tbody></table>
+    </div>
+    <div class="card hidden" id="serviceDetail"></div>
+  </section>
+
+  <section id="tab-register" class="hidden">
+    <div class="card">
+      <h2 data-i18n="registerTitle">Register or update a service</h2>
+      <div class="row">
+        <span class="muted" data-i18n="template">Template:</span>
+        <select id="template">
+          <option value="openapi" data-i18n="tplOpenapi">REST API · OpenAPI spec</option>
+          <option value="manual" data-i18n="tplManual">REST API · manual operations</option>
+          <option value="oauth" data-i18n="tplOauth">REST API · OAuth2 client credentials</option>
+          <option value="mcpHttp" data-i18n="tplMcpHttp">Existing MCP server · Streamable HTTP</option>
+          <option value="mcpSse" data-i18n="tplMcpSse">Existing MCP server · SSE (legacy)</option>
+          <option value="mcpStdio" data-i18n="tplMcpStdio">Existing MCP server · stdio command</option>
+        </select>
+        <span class="muted" data-i18n-html="secretsHint">Secrets: use <code>${ENV_VAR}</code> placeholders.</span>
+      </div>
+      <textarea id="serviceJson" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="registerService()" data-i18n="saveService">Save service</button></div>
+    </div>
+  </section>
+
+  <section id="tab-tools" class="hidden">
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-i18n="toolsTitle">Tool catalog</h2><span style="flex:1"></span><input id="toolFilter" data-i18n-ph="filterPh" placeholder="Filter…" oninput="renderTools()" /></div>
+      <table><thead><tr><th data-i18n="colTool">Tool</th><th data-i18n="colDescription">Description</th><th data-i18n="colMode">Mode</th><th></th></tr></thead><tbody id="tools"></tbody></table>
+    </div>
+    <div class="card hidden" id="toolTest">
+      <h2 id="toolTestTitle" class="mono"></h2>
+      <p class="muted" data-i18n="inputSchema">Input schema:</p>
+      <pre id="toolSchema"></pre>
+      <p class="muted" data-i18n="argsJson">Arguments (JSON):</p>
+      <textarea id="toolArgs" style="min-height:120px">{}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="callTool()" data-i18n="callTool">Call tool</button></div>
+      <pre id="toolResult"></pre>
+    </div>
+  </section>
+
+  <section id="tab-consumers" class="hidden">
+    <div class="card">
+      <h2 data-i18n="newConsumerTitle">New consumer (AI system / application)</h2>
+      <form id="consumerForm" autocomplete="off" onsubmit="createConsumer(); return false">
+      <div class="grid">
+        <label><span data-i18n="fId">Id</span><input id="c_id" name="consumer_id" class="ltr" data-i18n-ph="idPh" placeholder="e.g. support-bot" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false" />
+          <small data-i18n="idHint">Required. Lowercase English letters, digits, - and _</small></label>
+        <label><span data-i18n="fName">Name</span><input id="c_name" name="consumer_name" autocomplete="off" data-i18n-ph="fNamePh" placeholder="e.g. Customer support chatbot" /></label>
+        <label><span data-i18n="fServices">Allowed services (comma, globs)</span><input id="c_services" class="ltr" value="*" /></label>
+        <label><span data-i18n="fDenied">Denied tools (comma, globs)</span><input id="c_denied" class="ltr" data-i18n-ph="deniedPh" placeholder="e.g. hr__delete_*" /></label>
+        <label><span data-i18n="fMode">Tool mode</span><select id="c_mode">
+          <option value="" data-i18n="modeDefault">(hub default)</option>
+          <option value="direct" data-i18n="modeDirect">direct</option>
+          <option value="discovery" data-i18n="modeDiscovery">discovery</option>
+          <option value="both" data-i18n="modeBoth">both</option>
+        </select></label>
+        <label><span data-i18n="fRate">Rate limit / minute</span><input id="c_rate" type="number" min="1" data-i18n-ph="unlimited" placeholder="unlimited" /></label>
+        <label><span data-i18n="fReadOnly">Read-only</span><select id="c_ro">
+          <option value="false" data-i18n="no">No</option>
+          <option value="true" data-i18n="roYes">Yes (only read-only tools)</option>
+        </select></label>
+      </div>
+      <button class="btn" type="submit" data-i18n="createConsumer">Create & issue API key</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2 data-i18n="consumersTitle">Consumers</h2>
+      <table><thead><tr>
+        <th data-i18n="fId">Id</th><th data-i18n="fName">Name</th><th data-i18n="colServices">Services</th><th data-i18n="colDenied">Denied</th>
+        <th data-i18n="colMode">Mode</th><th data-i18n="colLimits">Limits</th><th data-i18n="colKey">Key</th><th data-i18n="colSessions">Sessions</th><th></th>
+      </tr></thead><tbody id="consumers"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-audit" class="hidden">
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-i18n="auditTitle">Recent calls</h2><span style="flex:1"></span>
+        <input id="auditConsumer" class="ltr" data-i18n-ph="consumerPh" placeholder="consumer" />
+        <input id="auditService" class="ltr" data-i18n-ph="servicePh" placeholder="service" />
+        <button class="btn secondary" onclick="loadAudit()" data-i18n="reload">Reload</button></div>
+      <table><thead><tr><th data-i18n="colTime">Time</th><th data-i18n="colConsumer">Consumer</th><th data-i18n="colAction">Action</th><th data-i18n="colTarget">Target</th><th data-i18n="colResult">Result</th><th data-i18n="colMs">ms</th></tr></thead><tbody id="audit"></tbody></table>
+    </div>
+    <div class="card"><h2 data-i18n="statsTitle">Call statistics</h2>
+      <table><thead><tr><th data-i18n="colTarget">Target</th><th data-i18n="colCalls">Calls</th><th data-i18n="colErrors">Errors</th><th data-i18n="colAvgMs">Avg ms</th></tr></thead><tbody id="stats"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<script>
+// ------------------------------------------------------------------ i18n
+const I18N = {
+  en: {
+    appTitle: "MCP Hub", pageTitle: "MCP Hub Admin",
+    tabServices: "Services", tabRegister: "Register", tabTools: "Tools", tabConsumers: "Consumers", tabAudit: "Audit",
+    tokenPh: "Admin token", connect: "Connect", reload: "Reload",
+    servicesTitle: "Registered services",
+    colName: "Name", colKind: "Kind", colStatus: "Status", colTools: "Tools", colResources: "Res.", colPrompts: "Prompts", colDescription: "Description",
+    colTool: "Tool", colMode: "Mode", colServices: "Services", colDenied: "Denied", colLimits: "Limits", colKey: "Key", colSessions: "Sessions",
+    colTime: "Time", colConsumer: "Consumer", colAction: "Action", colTarget: "Target", colResult: "Result", colMs: "ms",
+    colCalls: "Calls", colErrors: "Errors", colAvgMs: "Avg ms",
+    kindRest: "REST API", kindMcp: "MCP",
+    st_ready: "ready", st_error: "error", st_starting: "starting", st_disabled: "disabled", st_closed: "closed",
+    details: "Details", refresh: "Refresh", enable: "Enable", disable: "Disable", del: "Delete", edit: "Edit", dismiss: "Dismiss",
+    rotateKey: "Rotate key", test: "Test",
+    noServices: "No services yet. Use the Register tab.", noConsumers: "No consumers.", noAudit: "No calls recorded yet.",
+    healthLine: "{ready}/{total} ready · {tools} tools · {sessions} sessions",
+    configuration: "Configuration",
+    registerTitle: "Register or update a service", template: "Template:",
+    tplOpenapi: "REST API · OpenAPI spec", tplManual: "REST API · manual operations", tplOauth: "REST API · OAuth2 client credentials",
+    tplMcpHttp: "Existing MCP server · Streamable HTTP", tplMcpSse: "Existing MCP server · SSE (legacy)", tplMcpStdio: "Existing MCP server · stdio command",
+    secretsHint: "Secrets: use <code>${ENV_VAR}</code> placeholders.",
+    saveService: "Save service",
+    toolsTitle: "Tool catalog", filterPh: "Filter…", inputSchema: "Input schema:", argsJson: "Arguments (JSON):", callTool: "Call tool",
+    modeRead: "read", modeWrite: "write",
+    newConsumerTitle: "New consumer (AI system / application)",
+    idPh: "e.g. support-bot", idHint: "Required. Lowercase English letters, digits, - and _ (must start with a letter or digit)", deniedPh: "e.g. hr__delete_*",
+    msgIdRequired: "Please enter an Id for the consumer (e.g. support-bot).",
+    msgBadId: "Invalid Id \"{id}\". Use only lowercase English letters, digits, - and _ (must start with a letter or digit, max 64 characters).",
+    fId: "Id", fName: "Name", fNamePh: "e.g. Customer support chatbot", fServices: "Allowed services (comma, globs)", fDenied: "Denied tools (comma, globs)",
+    fMode: "Tool mode", fRate: "Rate limit / minute", fReadOnly: "Read-only", unlimited: "unlimited",
+    modeDefault: "(hub default)", modeDirect: "direct", modeDiscovery: "discovery", modeBoth: "both", modeDefaultShort: "default",
+    no: "No", roYes: "Yes (only read-only tools)", readOnlyTag: "read-only", perMin: "/min",
+    createConsumer: "Create & issue API key", consumersTitle: "Consumers",
+    auditTitle: "Recent calls", consumerPh: "consumer", servicePh: "service", statsTitle: "Call statistics", ok: "ok", errorWord: "error",
+    msgInvalidJson: "Invalid JSON: {e}",
+    msgSaved: "Service \"{name}\" saved and active.",
+    msgActionDone: "{name}: {action} done",
+    msgDeleted: "{name} deleted",
+    msgKeyCreated: "API key for \"{id}\" — shown only once, store it now:",
+    msgKeyRotated: "New API key for \"{id}\" — shown only once:",
+    msgEndpoint: "MCP endpoint: {url}  ·  header: Authorization: Bearer <key>",
+    msgNeedToken: "Enter the admin token and press Connect.",
+    msgRegisteredWarn: "Registered, but the service could not be started: {e}",
+    confirmDeleteService: "Delete service \"{name}\"? Its tools disappear for all consumers.",
+    confirmRotate: "Rotate the key of \"{id}\"? The old key stops working immediately.",
+    confirmDeleteConsumer: "Delete consumer \"{id}\"?",
+  },
+  fa: {
+    appTitle: "هاب MCP", pageTitle: "مدیریت هاب MCP",
+    tabServices: "سرویس‌ها", tabRegister: "ثبت سرویس", tabTools: "ابزارها", tabConsumers: "مصرف‌کننده‌ها", tabAudit: "گزارش فراخوانی‌ها",
+    tokenPh: "توکن مدیر", connect: "اتصال", reload: "بارگذاری مجدد",
+    servicesTitle: "سرویس‌های ثبت‌شده",
+    colName: "نام", colKind: "نوع", colStatus: "وضعیت", colTools: "ابزار", colResources: "منبع", colPrompts: "پرامپت", colDescription: "توضیحات",
+    colTool: "ابزار", colMode: "حالت", colServices: "سرویس‌ها", colDenied: "ممنوع", colLimits: "محدودیت", colKey: "کلید", colSessions: "نشست فعال",
+    colTime: "زمان", colConsumer: "مصرف‌کننده", colAction: "عملیات", colTarget: "هدف", colResult: "نتیجه", colMs: "میلی‌ثانیه",
+    colCalls: "تعداد", colErrors: "خطا", colAvgMs: "میانگین (ms)",
+    kindRest: "REST API", kindMcp: "MCP",
+    st_ready: "آماده", st_error: "خطا", st_starting: "در حال اتصال", st_disabled: "غیرفعال", st_closed: "بسته",
+    details: "جزئیات", refresh: "به‌روزرسانی", enable: "فعال‌سازی", disable: "غیرفعال‌سازی", del: "حذف", edit: "ویرایش", dismiss: "بستن",
+    rotateKey: "تعویض کلید", test: "تست",
+    noServices: "هنوز سرویسی ثبت نشده است. از تب «ثبت سرویس» استفاده کنید.", noConsumers: "مصرف‌کننده‌ای وجود ندارد.", noAudit: "هنوز فراخوانی‌ای ثبت نشده است.",
+    healthLine: "{ready} از {total} آماده · {tools} ابزار · {sessions} نشست",
+    configuration: "پیکربندی",
+    registerTitle: "ثبت یا ویرایش سرویس", template: "قالب:",
+    tplOpenapi: "REST API · از روی OpenAPI", tplManual: "REST API · تعریف دستی endpointها", tplOauth: "REST API · OAuth2 (client credentials)",
+    tplMcpHttp: "MCP Server موجود · Streamable HTTP", tplMcpSse: "MCP Server موجود · SSE (قدیمی)", tplMcpStdio: "MCP Server موجود · اجرای دستور (stdio)",
+    secretsHint: "برای secretها از <code>${ENV_VAR}</code> استفاده کنید.",
+    saveService: "ذخیره‌ی سرویس",
+    toolsTitle: "کاتالوگ ابزارها", filterPh: "جست‌وجو…", inputSchema: "ساختار ورودی:", argsJson: "آرگومان‌ها (JSON):", callTool: "اجرای ابزار",
+    modeRead: "خواندنی", modeWrite: "تغییردهنده",
+    newConsumerTitle: "مصرف‌کننده‌ی جدید (سیستم AI یا اپلیکیشن)",
+    idPh: "مثال: support-bot", idHint: "الزامی. فقط حروف کوچک انگلیسی، عدد، - و _ (شروع با حرف یا عدد)", deniedPh: "مثال: hr__delete_*",
+    msgIdRequired: "شناسه‌ی مصرف‌کننده را وارد کنید (مثلاً support-bot).",
+    msgBadId: "شناسه‌ی «{id}» معتبر نیست. فقط حروف کوچک انگلیسی، عدد، - و _ مجاز است (شروع با حرف یا عدد، حداکثر ۶۴ کاراکتر).",
+    fId: "شناسه", fName: "نام", fNamePh: "مثال: چت‌بات پشتیبانی مشتریان", fServices: "سرویس‌های مجاز (با کاما، الگوی *)", fDenied: "ابزارهای ممنوع (با کاما، الگوی *)",
+    fMode: "حالت عرضه‌ی ابزار", fRate: "سقف فراخوانی در دقیقه", fReadOnly: "فقط خواندنی", unlimited: "نامحدود",
+    modeDefault: "(پیش‌فرض هاب)", modeDirect: "مستقیم (direct)", modeDiscovery: "کشف (discovery)", modeBoth: "هر دو (both)", modeDefaultShort: "پیش‌فرض",
+    no: "خیر", roYes: "بله (فقط ابزارهای خواندنی)", readOnlyTag: "فقط خواندنی", perMin: " در دقیقه",
+    createConsumer: "ساخت و صدور کلید API", consumersTitle: "مصرف‌کننده‌ها",
+    auditTitle: "آخرین فراخوانی‌ها", consumerPh: "مصرف‌کننده", servicePh: "سرویس", statsTitle: "آمار فراخوانی‌ها", ok: "موفق", errorWord: "خطا",
+    msgInvalidJson: "JSON نامعتبر است: {e}",
+    msgSaved: "سرویس «{name}» ذخیره و فعال شد.",
+    msgActionDone: "{name}: عملیات «{action}» انجام شد",
+    msgDeleted: "«{name}» حذف شد",
+    msgKeyCreated: "کلید API برای «{id}» — فقط همین یک بار نمایش داده می‌شود، همین حالا ذخیره‌اش کنید:",
+    msgKeyRotated: "کلید جدید API برای «{id}» — فقط همین یک بار نمایش داده می‌شود:",
+    msgEndpoint: "آدرس MCP: {url}  ·  هدر: Authorization: Bearer <کلید>",
+    msgNeedToken: "توکن مدیر را وارد کنید و «اتصال» را بزنید.",
+    msgRegisteredWarn: "سرویس ثبت شد، اما راه‌اندازی آن ناموفق بود: {e}",
+    confirmDeleteService: "سرویس «{name}» حذف شود؟ ابزارهای آن برای همه‌ی مصرف‌کننده‌ها حذف می‌شوند.",
+    confirmRotate: "کلید «{id}» تعویض شود؟ کلید قبلی فوراً از کار می‌افتد.",
+    confirmDeleteConsumer: "مصرف‌کننده‌ی «{id}» حذف شود؟",
+  },
+};
+
+let lang = "en";
+try { lang = localStorage.getItem("hubLang") || ""; } catch {}
+if (!I18N[lang]) lang = (navigator.language || "").toLowerCase().startsWith("fa") ? "fa" : "en";
+
+function t(key, vars = {}) {
+  const s = I18N[lang][key] ?? I18N.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+  document.title = t("pageTitle");
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
+  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+}
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem("hubLang", l); } catch {}
+  applyLang();
+  rerenderCurrent();
+}
+document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
+
+// ------------------------------------------------------------------ helpers
+const API = "/admin/api";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtNum = (n) => Number(n).toLocaleString(lang === "fa" ? "fa-IR" : "en-US");
+let token = "";
+try { token = sessionStorage.getItem("hubToken") || ""; } catch {}
+$("token").value = token;
+let currentTab = "services";
+let toolsCache = [];
+let currentTool = null;
+let currentServiceConfig = null;
+let currentServiceName = null;
+
+const TEMPLATES = {
+  openapi: { name: "hr", kind: "rest", title: "HR API", description: "Employees, leave and org chart", owner: "hr-team@example.org", tags: ["hr"],
+    baseUrl: "https://hr.internal.example.org/api", auth: { type: "bearer", token: "${HR_API_TOKEN}" },
+    openapi: { url: "https://hr.internal.example.org/api/openapi.json", includeTags: [] }, tools: { exclude: ["*delete*"] } },
+  manual: { name: "crm", kind: "rest", title: "CRM", description: "Customer lookup", baseUrl: "https://crm.internal.example.org",
+    auth: { type: "apiKey", in: "header", name: "X-Api-Key", value: "${CRM_API_KEY}" },
+    operations: [
+      { name: "get_customer", description: "Get a customer by id", method: "GET", path: "/customers/{id}",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" }, description: "Customer id" }] },
+      { name: "create_ticket", description: "Open a support ticket", method: "POST", path: "/tickets",
+        body: { required: true, schema: { type: "object", required: ["customerId", "subject"], properties: { customerId: { type: "string" }, subject: { type: "string" }, body: { type: "string" } } } } }
+    ] },
+  oauth: { name: "erp", kind: "rest", title: "ERP", baseUrl: "https://erp.internal.example.org",
+    auth: { type: "oauth2_client_credentials", tokenUrl: "https://sso.example.org/oauth2/token", clientId: "${ERP_CLIENT_ID}", clientSecret: "${ERP_CLIENT_SECRET}", scope: "erp.read" },
+    openapi: { url: "https://erp.internal.example.org/swagger/v1/swagger.json", useAuthForSpec: true } },
+  mcpHttp: { name: "wiki", kind: "mcp", title: "Wiki MCP", description: "Search the company wiki",
+    transport: { type: "streamable-http", url: "https://wiki-mcp.internal.example.org/mcp" }, auth: { type: "bearer", token: "${WIKI_MCP_TOKEN}" } },
+  mcpSse: { name: "legacy", kind: "mcp", transport: { type: "sse", url: "http://legacy-mcp.internal:8080/sse" } },
+  mcpStdio: { name: "files", kind: "mcp", title: "Shared files", transport: { type: "stdio", command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "/srv/shared"], env: {} },
+    tools: { include: ["read_*", "list_*", "search_*"] } },
+};
+
+let flashTimer;
+/** Shows a message. `extra` is trusted HTML appended below the text (e.g. an API key box). */
+function flash(text, ok = true, persist = false, extra = "") {
+  clearTimeout(flashTimer);
+  const dismiss = persist ? `<div style="margin-top:8px"><button class="btn secondary" onclick="clearFlash()">${esc(t("dismiss"))}</button></div>` : "";
+  $("flash").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(text)}${extra}${dismiss}</div>`;
+  if (ok && !persist) flashTimer = setTimeout(clearFlash, 6000);
+}
+function clearFlash() { $("flash").innerHTML = ""; }
+
+async function api(method, path, body) {
+  const res = await fetch(API + path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(data?.error ? data.error + (data.issues ? "\n" + data.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n") : "") : `HTTP ${res.status}`);
+  return data;
+}
+
+$("saveToken").onclick = () => {
+  token = $("token").value.trim();
+  try { sessionStorage.setItem("hubToken", token); } catch {}
+  clearFlash();
+  rerenderCurrent();
+};
+
+document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll("main > section").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+  rerenderCurrent();
+}
+function rerenderCurrent() {
+  if (!token) { if (currentTab !== "register") flash(t("msgNeedToken"), true, true); return; }
+  ({ services: () => { loadServices(); if (currentServiceName) showService(currentServiceName); },
+     tools: () => { renderTools(); loadTools(); }, consumers: loadConsumers, audit: loadAudit }[currentTab] || (() => {}))();
+}
+
+$("template").onchange = () => ($("serviceJson").value = JSON.stringify(TEMPLATES[$("template").value], null, 2));
+$("serviceJson").value = JSON.stringify(TEMPLATES.openapi, null, 2);
+
+// ------------------------------------------------------------------ services
+const stateLabel = (s) => t("st_" + s);
+const kindLabel = (k) => (k === "rest" ? t("kindRest") : t("kindMcp"));
+
+async function loadServices() {
+  try {
+    const h = await fetch("/health").then((r) => r.json());
+    $("health").textContent = t("healthLine", { ready: fmtNum(h.services.ready), total: fmtNum(h.services.total), tools: fmtNum(h.tools), sessions: fmtNum(h.sessions) });
+    const list = await api("GET", "/services");
+    $("services").innerHTML = list.map((s) => `<tr>
+      <td><b class="mono">${esc(s.name)}</b><div class="muted">${esc(s.title)}</div></td>
+      <td>${esc(kindLabel(s.kind))}</td>
+      <td><span class="pill ${esc(s.status.state)}">${esc(stateLabel(s.status.state))}</span>${s.status.error ? `<div class="error ltr" style="font-size:12px">${esc(s.status.error)}</div>` : ""}</td>
+      <td>${fmtNum(s.status.tools)}</td><td>${fmtNum(s.status.resources)}</td><td>${fmtNum(s.status.prompts)}</td>
+      <td class="muted">${esc(s.description)}</td>
+      <td class="nowrap">
+        <button class="btn secondary" onclick="showService('${esc(s.name)}')">${esc(t("details"))}</button>
+        <button class="btn secondary" onclick="svcAction('${esc(s.name)}','refresh')">${esc(t("refresh"))}</button>
+        <button class="btn secondary" onclick="svcAction('${esc(s.name)}','${s.enabled ? "disable" : "enable"}')">${esc(t(s.enabled ? "disable" : "enable"))}</button>
+        <button class="btn danger" onclick="deleteService('${esc(s.name)}')">${esc(t("del"))}</button>
+      </td></tr>`).join("") || `<tr><td colspan="8" class="muted">${esc(t("noServices"))}</td></tr>`;
+  } catch (e) { flash(e.message, false); }
+}
+
+async function showService(name) {
+  try {
+    const d = await api("GET", "/services/" + name);
+    currentServiceName = name;
+    currentServiceConfig = d.config;
+    $("serviceDetail").classList.remove("hidden");
+    $("serviceDetail").innerHTML = `<div class="row"><h2 style="margin:0" class="mono">${esc(name)}</h2><span style="flex:1"></span>
+      <button class="btn secondary" onclick="editService()">${esc(t("edit"))}</button></div>
+      <table><thead><tr><th>${esc(t("colTool"))}</th><th>${esc(t("colDescription"))}</th></tr></thead><tbody>${d.tools.map((x) => `<tr><td class="mono">${esc(x.name)}</td><td class="ltr" style="text-align:left">${esc(x.description)}</td></tr>`).join("")}</tbody></table>
+      <p class="muted">${esc(t("configuration"))}</p><pre>${esc(JSON.stringify(d.config, null, 2))}</pre>`;
+  } catch (e) { currentServiceName = null; $("serviceDetail").classList.add("hidden"); flash(e.message, false); }
+}
+
+function editService() {
+  $("serviceJson").value = JSON.stringify(currentServiceConfig, null, 2);
+  showTab("register");
+}
+
+async function svcAction(name, action) {
+  try {
+    const r = await api("POST", `/services/${name}/${action}`);
+    flash(r?.warning || t("msgActionDone", { name, action: t(action) }), !r?.warning);
+  } catch (e) { flash(e.message, false); }
+  loadServices();
+}
+
+async function deleteService(name) {
+  if (!confirm(t("confirmDeleteService", { name }))) return;
+  try {
+    await api("DELETE", "/services/" + name);
+    flash(t("msgDeleted", { name }));
+    if (currentServiceName === name) { currentServiceName = null; $("serviceDetail").classList.add("hidden"); }
+  } catch (e) { flash(e.message, false); }
+  loadServices();
+}
+
+async function registerService() {
+  let body;
+  try { body = JSON.parse($("serviceJson").value); } catch (e) { return flash(t("msgInvalidJson", { e: e.message }), false); }
+  try {
+    const r = await api("PUT", "/services/" + encodeURIComponent(body.name), body);
+    flash(r.warning || t("msgSaved", { name: body.name }), !r.warning);
+    showTab("services");
+  } catch (e) { flash(e.message, false); }
+}
+
+// ------------------------------------------------------------------ tools
+async function loadTools() {
+  try { toolsCache = await api("GET", "/tools"); renderTools(); } catch (e) { flash(e.message, false); }
+}
+function renderTools() {
+  const f = $("toolFilter").value.toLowerCase();
+  $("tools").innerHTML = toolsCache.filter((x) => !f || (x.name + " " + (x.description || "")).toLowerCase().includes(f)).map((x) => `<tr>
+    <td class="mono">${esc(x.name)}</td><td class="ltr" style="text-align:left">${esc((x.description || "").slice(0, 200))}</td>
+    <td>${x.readOnly ? `<span class="pill ready">${esc(t("modeRead"))}</span>` : `<span class="pill starting">${esc(t("modeWrite"))}</span>`}</td>
+    <td><button class="btn secondary" onclick="testTool('${esc(x.name)}')">${esc(t("test"))}</button></td></tr>`).join("");
+}
+function testTool(name) {
+  currentTool = toolsCache.find((x) => x.name === name);
+  $("toolTest").classList.remove("hidden");
+  $("toolTestTitle").textContent = name;
+  $("toolSchema").textContent = JSON.stringify(currentTool.inputSchema, null, 2);
+  $("toolResult").textContent = "";
+  $("toolTest").scrollIntoView({ behavior: "smooth" });
+}
+async function callTool() {
+  let args;
+  try { args = JSON.parse($("toolArgs").value || "{}"); } catch (e) { return flash(t("msgInvalidJson", { e: e.message }), false); }
+  $("toolResult").textContent = "…";
+  try {
+    const r = await api("POST", `/tools/${encodeURIComponent(currentTool.name)}/call`, { arguments: args });
+    $("toolResult").textContent = (r.isError ? "ERROR\n" : "") + r.content.map((c) => (c.type === "text" ? c.text : `[${c.type}]`)).join("\n");
+  } catch (e) { $("toolResult").textContent = e.message; }
+}
+
+// ------------------------------------------------------------------ consumers
+const csv = (v) => v.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+const keyBox = (key) => `<code class="key">${esc(key)}</code>`;
+
+/** Normalizes common input mistakes (spaces, uppercase) and validates against the server rule. */
+function readConsumerId() {
+  const input = $("c_id");
+  const id = input.value.trim().toLowerCase().replace(/\s+/g, "-");
+  input.value = id;
+  const valid = /^[a-z0-9][a-z0-9_-]{0,63}$/.test(id);
+  input.classList.toggle("invalid", !valid);
+  if (!valid) {
+    flash(id ? t("msgBadId", { id }) : t("msgIdRequired"), false);
+    input.focus();
+    return null;
+  }
+  return id;
+}
+$("c_id").addEventListener("input", () => $("c_id").classList.remove("invalid"));
+
+async function createConsumer() {
+  const id = readConsumerId();
+  if (!id) return;
+  const body = { id, name: $("c_name").value.trim() || id,
+    allowedServices: csv($("c_services").value), deniedTools: csv($("c_denied").value), readOnly: $("c_ro").value === "true" };
+  if ($("c_mode").value) body.toolMode = $("c_mode").value;
+  if ($("c_rate").value) body.rateLimitPerMinute = Number($("c_rate").value);
+  try {
+    const r = await api("POST", "/consumers", body);
+    flash(t("msgKeyCreated", { id: r.id }), true, true,
+      keyBox(r.apiKey) + `<div class="muted">${esc(t("msgEndpoint", { url: location.origin + "/mcp" }))}</div>`);
+    loadConsumers();
+  } catch (e) { flash(e.message, false); }
+}
+
+const modeLabel = (m) => (m ? t({ direct: "modeDirect", discovery: "modeDiscovery", both: "modeBoth" }[m] || m) : t("modeDefaultShort"));
+
+async function loadConsumers() {
+  try {
+    const list = await api("GET", "/consumers");
+    $("consumers").innerHTML = list.map((c) => `<tr>
+      <td class="mono">${esc(c.id)}</td><td>${esc(c.name)}</td><td class="mono">${esc(c.allowedServices.join(", "))}</td>
+      <td class="mono">${esc(c.deniedTools.join(", "))}</td><td>${esc(modeLabel(c.toolMode))}</td>
+      <td>${c.readOnly ? esc(t("readOnlyTag")) + " " : ""}${c.rateLimitPerMinute ? esc(fmtNum(c.rateLimitPerMinute) + t("perMin")) : ""}</td>
+      <td class="mono">${esc(c.keyPrefix)}…</td><td>${fmtNum(c.activeSessions)}</td>
+      <td class="nowrap"><button class="btn secondary" onclick="toggleConsumer('${esc(c.id)}', ${!c.enabled})">${esc(t(c.enabled ? "disable" : "enable"))}</button>
+      <button class="btn secondary" onclick="rotateKey('${esc(c.id)}')">${esc(t("rotateKey"))}</button>
+      <button class="btn danger" onclick="deleteConsumer('${esc(c.id)}')">${esc(t("del"))}</button></td></tr>`).join("") || `<tr><td colspan="9" class="muted">${esc(t("noConsumers"))}</td></tr>`;
+  } catch (e) { flash(e.message, false); }
+}
+async function toggleConsumer(id, enabled) { try { await api("PUT", "/consumers/" + id, { enabled }); } catch (e) { flash(e.message, false); } loadConsumers(); }
+async function rotateKey(id) {
+  if (!confirm(t("confirmRotate", { id }))) return;
+  try { const r = await api("POST", `/consumers/${id}/rotate-key`); flash(t("msgKeyRotated", { id }), true, true, keyBox(r.apiKey)); } catch (e) { flash(e.message, false); }
+  loadConsumers();
+}
+async function deleteConsumer(id) {
+  if (!confirm(t("confirmDeleteConsumer", { id }))) return;
+  try { await api("DELETE", "/consumers/" + id); } catch (e) { flash(e.message, false); }
+  loadConsumers();
+}
+
+// ------------------------------------------------------------------ audit
+async function loadAudit() {
+  try {
+    const q = new URLSearchParams({ limit: "200" });
+    if ($("auditConsumer").value) q.set("consumer", $("auditConsumer").value);
+    if ($("auditService").value) q.set("service", $("auditService").value);
+    const rows = await api("GET", "/audit?" + q);
+    const locale = lang === "fa" ? "fa-IR" : "en-GB";
+    $("audit").innerHTML = rows.map((r) => `<tr><td class="muted nowrap">${esc(new Date(r.ts).toLocaleString(locale))}</td><td class="mono">${esc(r.consumer)}</td><td class="mono">${esc(r.action)}</td>
+      <td class="mono">${esc(r.target)}</td><td>${r.ok ? `<span class="ready">${esc(t("ok"))}</span>` : `<span class="error">${esc(r.error || t("errorWord"))}</span>`}</td><td>${fmtNum(r.durationMs)}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="muted">${esc(t("noAudit"))}</td></tr>`;
+    const s = await api("GET", "/stats");
+    $("stats").innerHTML = s.calls.map((c) => `<tr><td class="mono">${esc(c.key)}</td><td>${fmtNum(c.calls)}</td><td>${fmtNum(c.errors)}</td><td>${fmtNum(c.avgMs)}</td></tr>`).join("");
+  } catch (e) { flash(e.message, false); }
+}
+
+applyLang();
+rerenderCurrent();
+</script>
+</body>
+</html>

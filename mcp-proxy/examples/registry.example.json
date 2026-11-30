@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "name": "hr",
+      "kind": "rest",
+      "title": "HR API",
+      "description": "Employees and leave balances (sample API from examples/sample-rest-api.ts)",
+      "owner": "hr-team@example.org",
+      "baseUrl": "http://localhost:4001",
+      "auth": { "type": "bearer", "token": "${HR_API_TOKEN:-demo-hr-token}" },
+      "openapi": { "url": "http://localhost:4001/openapi.json" },
+      "tools": { "exclude": ["delete_*"] }
+    },
+    {
+      "name": "docs",
+      "kind": "mcp",
+      "title": "Policy documents",
+      "description": "Existing MCP server (examples/sample-mcp-server.ts) connected over stdio",
+      "transport": { "type": "stdio", "command": "npx", "args": ["tsx", "examples/sample-mcp-server.ts"] }
+    }
+  ],
+  "consumers": []
+}

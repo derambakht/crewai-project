@@ -1,0 +1,113 @@
+# Whole platform in one command (see docs/docker.md):
+#
+#   cp .env.example .env                              # HUB_ADMIN_TOKEN
+#   cp crewai-core/backend/.env.example crewai-core/backend/.env   # OPENAI_API_KEY, MCP_HUB_TOKEN
+#   docker compose up -d --build
+#
+#   crewai       http://localhost:8010         chatbot UI + API
+#   mcp-hub      http://localhost:3000/admin   MCP hub (endpoint /mcp)
+#   hr-system    http://localhost:8000/docs    HR REST API
+#   finance-api  http://localhost:5100         finance REST API
+#   finance-mcp  http://localhost:5200/mcp     finance MCP server
+#
+# Inside the network the services call each other by service name
+# (crewai -> mcp-hub -> hr-system / finance-mcp -> finance-api).
+# Host ports are bound to 127.0.0.1 only: none of these services has
+# production-grade authentication.
+
+name: crewai-project
+
+services:
+  hr-system:
+    build: ./hr-system
+    image: crewai-project/hr-system:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hr-data:/data
+
+  finance-api:
+    build:
+      context: ./mcp-sample
+      target: api
+    image: crewai-project/finance-api:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5100:5100"
+    volumes:
+      - finance-data:/data
+
+  finance-mcp:
+    build:
+      context: ./mcp-sample
+      target: mcp
+    image: crewai-project/finance-mcp:latest
+    restart: unless-stopped
+    environment:
+      FinanceApi__BaseUrl: http://finance-api:5100/
+    ports:
+      - "127.0.0.1:5200:5200"
+    depends_on:
+      - finance-api
+
+  mcp-hub:
+    build: ./mcp-proxy
+    image: crewai-project/mcp-hub:latest
+    restart: unless-stopped
+    environment:
+      HUB_ADMIN_TOKEN: ${HUB_ADMIN_TOKEN:?set HUB_ADMIN_TOKEN in .env (copy .env.example)}
+      HUB_TOOL_MODE: ${HUB_TOOL_MODE:-direct}
+      HUB_ALLOW_STDIO: "false"
+      HUB_AUDIT_INCLUDE_ARGS: ${HUB_AUDIT_INCLUDE_ARGS:-false}
+      HUB_LOG_LEVEL: ${HUB_LOG_LEVEL:-info}
+    # First start: seed the registry (services + the "crewai" consumer) into the volume.
+    # After that the volume is the source of truth (changes from /admin are kept).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - '[ -f /data/registry.json ] || cp /seed/registry.json /data/registry.json; exec node dist/index.js'
+    volumes:
+      - hub-data:/data
+      - ./docker/mcp-hub/registry.json:/seed/registry.json:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      hr-system:
+        condition: service_healthy
+      finance-mcp:
+        condition: service_started
+
+  crewai:
+    build: ./crewai-core
+    image: crewai-project/crewai:latest
+    restart: unless-stopped
+    env_file:
+      - path: ./crewai-core/backend/.env
+        required: false
+    # Values below override backend/.env (its addresses point at localhost)
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: "8010"
+      MCP_HUB_URL: http://mcp-hub:3000/mcp
+      FINANCE_MCP_URL: http://finance-mcp:5200/mcp
+      CORS_ORIGINS: http://localhost:8010,http://127.0.0.1:8010,http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - crewai-data:/app/backend/data
+      - crewai-rag:/app/backend/.rag
+      - crewai-storage:/app/backend/.crewai
+      - crewai-uploads:/app/backend/knowledge/uploads
+    ports:
+      - "127.0.0.1:8010:8010"
+    depends_on:
+      mcp-hub:
+        condition: service_healthy
+
+volumes:
+  hr-data:
+  finance-data:
+  hub-data:
+  crewai-data:
+  crewai-rag:
+  crewai-storage:
+  crewai-uploads:

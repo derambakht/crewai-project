@@ -1,0 +1,30 @@
+classify_message_task:
+  description: >
+    Read the following customer message and classify it.
+
+    Customer message:
+    """
+    {message}
+    """
+
+    Rules:
+    - "technical": login problems, errors, slow or broken videos, database/data
+      problems (lost progress, missing certificate, wrong grades),
+      network/connection/VPN/DNS/timeout problems.
+    - "complaint": dissatisfaction with course quality, content, instructor
+      behaviour, requests for a refund, or requests to remove the instructor.
+    - "finance": questions about the student's own financial status, debt or
+      balance, list of payments, invoices/receipts, installments and whether
+      installments are paid or overdue. (A refund demand is a "complaint".)
+    - "hr": questions about the organization's human resources: employees and
+      staff (who works in a department, an employee's position or status),
+      departments, leave requests (مرخصی) and HR statistics/reports.
+      (A complaint about a course instructor's behaviour is a "complaint".)
+    If the message matches more than one category, pick the customer's main intent.
+
+    If the student wrote their student ID number in the message, extract it
+    into student_id (digits only). Never invent a student ID.
+  expected_output: >
+    The category ("technical", "complaint", "finance" or "hr"), the student ID if
+    present, a short summary of the message and the reason for your decision.
+  agent: intake_agent

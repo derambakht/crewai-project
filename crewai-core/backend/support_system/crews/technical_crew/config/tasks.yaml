@@ -1,0 +1,77 @@
+triage_task:
+  description: >
+    Analyse the following technical support request from a student:
+
+    """
+    {message}
+    """
+
+    Excerpts from the platform guide (routing rules, first checks):
+
+    {kb_context}
+
+    Decide which specialist must handle it:
+    - "database": accounts, progress, grades, certificates, enrollment,
+      payments records, missing/corrupted data, slow queries.
+    - "network": cannot reach the site, slow loading, video buffering,
+      DNS/VPN/firewall/SSL errors, timeouts, upload/download failures.
+    Follow the routing rules in the excerpts when they cover the case.
+  expected_output: >
+    The chosen specialist ("database" or "network"), a clear technical
+    summary of the problem and the reason for the routing decision.
+  agent: support_agent
+
+database_task:
+  description: >
+    A student reported this problem:
+
+    """
+    {message}
+    """
+
+    Triage summary from the support lead: {problem_summary}
+
+    Excerpts retrieved from the knowledge base (database guide, platform FAQ,
+    exam and certificate rules):
+
+    {kb_context}
+
+    Using ONLY these procedures (search the knowledge base again with the
+    search_knowledge_base tool if they do not cover the problem), diagnose the
+    most likely cause and write the solution. Cite the excerpts you use as
+    [1], [2], ... If the knowledge base does not cover the problem, say so and
+    do not invent procedures, numbers or time limits.
+  expected_output: >
+    A response to the student written in the SAME LANGUAGE as the student's
+    message, containing: 1) the likely cause, 2) numbered steps to solve it,
+    3) what the support team will do internally (if anything),
+    4) when the student should contact support again and 5) a short "Sources"
+    line listing the cited excerpts (document › section).
+  agent: database_agent
+
+network_task:
+  description: >
+    A student reported this problem:
+
+    """
+    {message}
+    """
+
+    Triage summary from the support lead: {problem_summary}
+
+    Excerpts retrieved from the knowledge base (network guide, platform FAQ):
+
+    {kb_context}
+
+    Using ONLY these procedures (search the knowledge base again with the
+    search_knowledge_base tool if they do not cover the problem), diagnose the
+    most likely cause and write the solution. Cite the excerpts you use as
+    [1], [2], ... If the knowledge base does not cover the problem, say so and
+    do not invent procedures, numbers or time limits.
+  expected_output: >
+    A response to the student written in the SAME LANGUAGE as the student's
+    message, containing: 1) the likely cause, 2) numbered steps to solve it,
+    3) what the support team will do internally (if anything),
+    4) when the student should contact support again and 5) a short "Sources"
+    line listing the cited excerpts (document › section).
+  agent: network_agent

@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+# SQLite database (created and seeded on first run)
+hr.db

@@ -1,0 +1,49 @@
+fetch_hr_data_task:
+  description: >
+    A user sent this message about the organization's human resources:
+
+    """
+    {message}
+    """
+
+    1. Decide what the user wants to know: an overall summary, departments,
+       employees (of a department, by name, by status...), one employee's
+       details, leave requests, or something else.
+    2. Use the HR system tools to fetch the data. Call more than one tool when
+       needed, e.g. search the employee by name first to get the employee id,
+       or list the departments to find a department id. Use the filters of the
+       tools (search, department_id, status) instead of reading everything.
+       The employee search matches one field at a time, so search a person
+       by their last name (or first name) - not the full name - and pick the
+       right person from the results.
+    3. If nothing matches (no such employee or department), set found to false.
+    4. If the user asks to CHANGE something (hire, update, terminate, delete,
+       create/approve/reject/cancel a leave), do not try to do it - set
+       request_type to "change_request" and still fetch the related data if it
+       helps the answer.
+  expected_output: >
+    An HR report: what was asked, whether matching data was found, a short
+    summary, the relevant data from the HR system (names, departments,
+    positions, statuses, dates, leave requests...) formatted as lists, and the
+    HR system tools that were used.
+  agent: hr_analyst
+
+hr_response_task:
+  description: >
+    Using the HR report from the previous task, answer the user's message:
+
+    """
+    {message}
+    """
+
+    - Answer exactly what was asked, using only data from the report.
+    - If nothing was found, say so and suggest how to refine the question
+      (e.g. full name or department).
+    - If it is a change request, explain that this assistant has read-only
+      access and the HR department must make the change; show the related
+      data if it was found.
+    - Use tables or bullet lists for several employees / leave requests.
+  expected_output: >
+    A clear response written in the SAME LANGUAGE as the user's message,
+    with lists or tables where useful, ready to be sent.
+  agent: hr_responder

@@ -1,0 +1,56 @@
+assess_complaint_task:
+  description: >
+    Examine the following complaint from a student:
+
+    """
+    {message}
+    """
+
+    Determine the complaint status (exactly one of):
+    "dissatisfaction", "refund_request", "instructor_dismissal".
+    Also determine the severity, list the concrete issues the student raised
+    and recommend the next step for the support team.
+  expected_output: >
+    The complaint status, severity, a short summary, the key points and a
+    recommendation.
+  agent: complaint_analyst
+
+legal_response_task:
+  description: >
+    Write the official response to this student.
+
+    Original message:
+    """
+    {message}
+    """
+
+    Complaint status: {complaint_type}
+    Analyst summary: {assessment_summary}
+    Key points: {key_points}
+    Human reviewer decision (only for instructor_dismissal, otherwise N/A): {human_decision}
+    Human reviewer notes: {human_notes}
+
+    Excerpts of the academy's policies retrieved for this case:
+
+    {kb_context}
+
+    Base every rule, deadline, percentage and fee you mention on these
+    excerpts (use the search_knowledge_base tool if they are not enough) and
+    cite them as [1], [2], ... Never invent policy details.
+
+    Instructions per status:
+    - dissatisfaction: apologise, acknowledge each key point and offer a
+      reasonable compensation according to policy.
+    - refund_request: explain the refund policy and which refund the student
+      is eligible for based on what they said; if information is missing
+      (purchase date, watched percentage) ask for it politely.
+    - instructor_dismissal: communicate the human reviewer's decision
+      ("approve" = the instructor will be replaced/removed from the course,
+      "reject" = the instructor stays, with the reasons from the notes,
+      "investigate" = a formal investigation has been opened). Do not add
+      decisions the reviewer did not make.
+  expected_output: >
+    A polite, professional response to the student written in the SAME
+    LANGUAGE as the student's message, ready to be sent, ending with a short
+    "Sources" line listing the cited policy articles (document › article).
+  agent: legal_advisor

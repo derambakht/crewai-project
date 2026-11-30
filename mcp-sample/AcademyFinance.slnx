@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Academy.Finance.Api/Academy.Finance.Api.csproj" />
+    <Project Path="src/Academy.Finance.Mcp/Academy.Finance.Mcp.csproj" />
+  </Folder>
+</Solution>

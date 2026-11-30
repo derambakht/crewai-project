@@ -1,0 +1,13 @@
+services:
+  mcp-hub:
+    build: .
+    image: org/mcp-hub:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    volumes:
+      - hub-data:/data
+
+volumes:
+  hub-data:
