@@ -32,9 +32,13 @@ RUN useradd --create-home --uid 10001 app
 COPY --chown=app:app backend/ ./
 COPY --from=frontend --chown=app:app /app/frontend/dist /app/frontend/dist
 # Runtime data (mounted as volumes in docker-compose.yml):
-#   data/ conversations and run traces, .rag/ vector DB and models,
-#   .crewai/ CrewAI storage, knowledge/uploads/ documents uploaded from the UI
-RUN mkdir -p data .rag .crewai knowledge/uploads && chown -R app:app data .rag .crewai knowledge/uploads
+#   data/ conversations, run traces and the signed guardrail audit log,
+#   .rag/ vector DB and models, .crewai/ CrewAI storage,
+#   knowledge/uploads/ documents uploaded from the UI,
+#   .guardrails/ RSA-2048 key pair of the guardrails (generated on first start)
+RUN mkdir -p data .rag .crewai knowledge/uploads .guardrails \
+ && chown -R app:app data .rag .crewai knowledge/uploads .guardrails \
+ && chmod 700 .guardrails
 USER app
 
 EXPOSE 8010

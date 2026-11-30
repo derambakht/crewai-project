@@ -49,6 +49,8 @@ from support_system.crews.hr_crew.mcp_config import (
     hr_service,
     hr_tool_names,
 )
+from support_system.guardrails.config import get_settings as guardrail_settings
+from support_system.guardrails.detectors.pii import redact_fields
 from support_system.mcp_hub import HUB_NAME, SERVICE_TITLES, split_tool_name
 from support_system.student_identity import is_valid_student_id, normalize_student_id
 
@@ -236,19 +238,30 @@ class MCPRegistry:
                 notes.append(f"{pinned} was replaced with the caller's student ID ({sid})")
             arguments[pinned] = int(sid)
 
+        # Sensitive information (OWASP LLM02): the same field policy as the agents
+        # (salary, national code, mobile, e-mail... are masked before reaching the browser).
+        sensitive = guardrail_settings().sensitive_fields if guardrail_settings().enabled else ()
+
         async def op(session: ClientSession) -> dict[str, Any]:
             result = await session.call_tool(tool, arguments)
             content = []
+            masked: list[str] = []
             for item in result.content:
                 if getattr(item, "type", "") == "text":
                     text = item.text
                     try:
-                        content.append({"type": "json", "value": json.loads(text)})
+                        value, hit = redact_fields(json.loads(text), sensitive)
+                        masked += hit
+                        content.append({"type": "json", "value": value})
                     except (json.JSONDecodeError, TypeError):
                         content.append({"type": "text", "value": text})
                 else:
                     content.append({"type": getattr(item, "type", "unknown"), "value": clip(item)})
             structured = getattr(result, "structuredContent", None)
+            if structured is not None and sensitive:
+                structured = redact_fields(structured, sensitive)[0]
+            if masked:
+                notes.append(f"{len(set(masked))} sensitive field(s) masked by the guardrails")
             return {
                 "server": server_id,
                 "tool": tool,

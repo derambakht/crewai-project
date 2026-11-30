@@ -14,13 +14,21 @@
 
 نمونه: «اقساط من چقدر مانده؟» با شماره دانشجویی ۳
 
-1. مرورگر پیام را به `POST /api/chat` در `crewai` می‌فرستد و رویدادها را از `/api/runs/{id}/stream` (SSE) می‌خواند.
-2. `IntakeCrew` نوع پیام را `finance` تشخیص می‌دهد و Flow شماره دانشجویی را اعتبارسنجی می‌کند.
-3. `finance_analyst` با MCP به `http://mcp-hub:3000/mcp` وصل می‌شود (هدر `Authorization: Bearer <MCP_HUB_TOKEN>`).
-4. hub کلید را با consumer `crewai` تطبیق می‌دهد، ابزار `local-mcp-5200__get_student_installments` را
+1. مرورگر پیام را به `POST /api/chat` در `crewai` می‌فرستد (سقف درخواست و اجرای هم‌زمان هر کاربر بررسی می‌شود)
+   و رویدادها را از `/api/runs/{id}/stream` (SSE) می‌خواند.
+2. **گاردریل ورودی** (`screen_input`): تزریق پرامپت، جیلبریک، محتوای مضر، خروج از حوزه و اطلاعات حساس.
+   حمله یا پیام نامرتبط همین‌جا بدون اجرای هیچ crew پاسخ می‌گیرد ([`guardrails.md`](guardrails.md)).
+3. `IntakeCrew` نوع پیام را `finance` تشخیص می‌دهد و Flow شماره دانشجویی را اعتبارسنجی می‌کند.
+4. Flow برای `FinanceCrew` یک **مجوز ابزار امضاشده با RSA-2048** صادر می‌کند (فقط ۳ ابزار مالی، `studentId = 3`).
+   `finance_analyst` با MCP به `http://mcp-hub:3000/mcp` وصل می‌شود (هدر `Authorization: Bearer <MCP_HUB_TOKEN>`)؛
+   قبل از هر فراخوانی امضا و آرگومان‌ها بررسی و بعد از آن فیلدهای حساس (کد ملی، موبایل) ماسک می‌شوند.
+5. hub کلید را با consumer `crewai` تطبیق می‌دهد، ابزار `local-mcp-5200__get_student_installments` را
    به `finance-mcp` می‌فرستد و فراخوانی را audit می‌کند.
-5. `finance-mcp` از `finance-api` (`GET /api/students/3/installments`) داده را می‌گیرد.
-6. `finance_advisor` پاسخ نهایی را می‌نویسد و UI جدول اقساط را نمایش می‌دهد.
+6. `finance-mcp` از `finance-api` (`GET /api/students/3/installments`) داده را می‌گیرد.
+7. `finance_advisor` پاسخ را می‌نویسد؛ اگر عددی در آن باشد که در داده‌ها نیست، گاردریل Task آن را برای اصلاح
+   به agent برمی‌گرداند.
+8. **گاردریل خروجی** (`screen_output`): نشت پرامپت، اطلاعات حساس، محتوای مضر، تطبیق با منابع و پاک‌سازی
+   Markdown. UI پاسخ، جدول اقساط و یافته‌های گاردریل را نمایش می‌دهد.
 
 مسیر منابع انسانی هم همین‌طور است، با این تفاوت که hub مستقیماً REST API `hr-system` را صدا می‌زند
 (ابزارهای `hr-system__*` از روی `openapi.json` ساخته شده‌اند).

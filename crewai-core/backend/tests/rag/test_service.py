@@ -20,12 +20,15 @@ def test_sparse_vectors_are_stable_and_persian_aware():
 
 
 def test_ingest_is_idempotent(service):
+    # 6 shipped documents + whatever was uploaded from the UI in this workspace
+    expected = len(service.manifest())
+    assert expected >= 6
     first = service.ingest()
     assert not first["errors"], first["errors"]
-    assert len(first["indexed"]) == 6 and first["chunks"] > 20
+    assert len(first["indexed"]) == expected and first["chunks"] > 20
     texts_after_first = service.embedder.texts
     second = service.ingest()
-    assert second["indexed"] == [] and len(second["skipped"]) == 6
+    assert second["indexed"] == [] and len(second["skipped"]) == expected
     assert service.embedder.texts == texts_after_first      # no new embeddings
     assert second["embedding_requests"] == 0
     assert service.store.count() == first["chunks"]

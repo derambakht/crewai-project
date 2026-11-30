@@ -29,7 +29,10 @@ from crewai.events.event_context import get_current_parent_id
 
 from api.store import ConversationStore, new_id, now, save_run
 from api.trace import TraceListener, clip, current_run_id, knowledge_sources, mcp_calls
+from support_system import guardrails
 from support_system.flow import SupportFlow
+from support_system.guardrails.agency.audit import audit
+from support_system.human_review import signed_decision
 from support_system.models import ComplaintAssessment, HumanDecision
 from support_system.student_identity import MAX_ATTEMPTS, normalize_student_id
 
@@ -39,11 +42,13 @@ CONTEXT_TURNS = 2  # previous user/assistant exchanges given to the crews as con
 
 
 class Run:
-    def __init__(self, conversation_id: str, message: str, student_id: str) -> None:
+    def __init__(self, conversation_id: str, message: str, student_id: str, client_id: str = "local") -> None:
         self.id = new_id()
         self.conversation_id = conversation_id
         self.message = message
         self.student_id = student_id
+        self.client_id = client_id
+        self.guardrails: dict[str, Any] | None = None
         self.status = "running"  # running | waiting_input | completed | failed
         self.created_at = now()
         self.events: list[dict[str, Any]] = []
@@ -128,6 +133,7 @@ class Run:
             "pending_input": self.pending_input,
             "result": self.result,
             "assistant_message_id": self.assistant_message_id,
+            "guardrails": self.guardrails,
         }
 
 
@@ -137,6 +143,24 @@ class RunManager:
         self.runs: dict[str, Run] = {}
         self._lock = threading.Lock()
         TraceListener(self._on_crewai_event)
+        # Unbounded consumption (OWASP LLM10): limits per client and for the server
+        s = guardrails.get_settings()
+        self.rate = guardrails.RateLimiter(s.rate_per_minute, s.rate_per_day)
+        self.concurrency = guardrails.ConcurrencyLimiter(s.max_concurrent_runs, s.max_concurrent_per_client)
+        self.quota = guardrails.TokenQuota(s.client_daily_tokens)
+
+    def admit(self, client_id: str):
+        """Rate limit + token quota + a concurrency slot (released when the run ends)."""
+        if not guardrails.get_settings().enabled:
+            return guardrails.consumption.LimitDecision(True)
+        for decision in (self.rate.hit(client_id), self.quota.check(client_id)):
+            if not decision.allowed:
+                audit("request_refused", client=client_id, reason=decision.reason, limit=decision.limit)
+                return decision
+        decision = self.concurrency.acquire(client_id)
+        if not decision.allowed:
+            audit("request_refused", client=client_id, reason=decision.reason, limit=decision.limit)
+        return decision
 
     # ---------- event routing ----------
     def _on_crewai_event(self, run_id: str | None, event: dict[str, Any]) -> None:
@@ -150,15 +174,16 @@ class RunManager:
             run.publish(event)
 
     # ---------- lifecycle ----------
-    def start(self, conversation_id: str, message: str, student_id: str = "") -> Run:
+    def start(self, conversation_id: str, message: str, student_id: str = "", client_id: str = "local") -> Run:
+        """Start a run. The caller must have called admit() (the slot is released at the end)."""
         conv = self.conversations.get(conversation_id)
         if conv is None:
-            raise KeyError(conversation_id)
+            raise KeyError(conversation_id)  # the caller releases the concurrency slot
 
         student_id = normalize_student_id(student_id or conv.get("student_id", ""))
         history = [m for m in conv["messages"] if m["role"] in ("user", "assistant") and m.get("content")]
 
-        run = Run(conversation_id, message, student_id)
+        run = Run(conversation_id, message, student_id, client_id)
         with self._lock:
             self.runs[run.id] = run
 
@@ -196,54 +221,84 @@ class RunManager:
     def _execute(self, run: Run, flow_message: str) -> None:
         token = current_run_id.set(run.id)
         run.emit("run_started", message=run.message, student_id=run.student_id)
-        try:
-            flow = SupportFlow(
-                reviewer=self._ui_reviewer(run),
-                student_id_provider=self._ui_student_id_provider(run),
-            )
-            flow.kickoff(inputs={"message": flow_message, "student_id": run.student_id})
-            state = flow.state
-            crewai_event_bus.flush(timeout=10)  # deliver pending events before "completed"
+        conversation = flow_message[len(run.message):].strip()
+        with guardrails.guard_session(
+            run_id=run.id, client_id=run.client_id, user_message=run.message, conversation=conversation
+        ) as session:
+            try:
+                flow = SupportFlow(
+                    reviewer=self._ui_reviewer(run),
+                    student_id_provider=self._ui_student_id_provider(run),
+                )
+                flow.kickoff(inputs={"message": flow_message, "student_id": run.student_id})
+                state = flow.state
+                crewai_event_bus.flush(timeout=10)  # deliver pending events before "completed"
+                self._complete(run, state, state.final_response, state.handled_by, session)
+            except Exception as exc:  # noqa: BLE001
+                crewai_event_bus.flush(timeout=5)
+                if session.budget.exceeded:
+                    # LLM10: the run hit its budget - a clear answer instead of a crash
+                    reason = session.budget.exceeded
+                    if not session.report.by_check("unbounded_consumption"):
+                        session.record(guardrails.Finding(
+                            "unbounded_consumption", "consumption", "high", "block",
+                            f"run stopped: budget exceeded ({reason})", details=session.budget.snapshot(),
+                            validator="academy/run_budget",
+                        ))
+                    self._complete(run, None, guardrails.budget_message(reason), f"guardrails/budget_{reason}", session)
+                else:
+                    traceback.print_exc()
+                    run.status = "failed"
+                    error = f"{type(exc).__name__}: {exc}"
+                    run.guardrails = {**session.report.to_dict(), "budget": session.budget.snapshot()}
+                    self.conversations.update_message(
+                        run.conversation_id,
+                        run.assistant_message_id,
+                        content="",
+                        status="failed",
+                        error=error,
+                        mcp_calls=mcp_calls(list(run.events)),
+                        knowledge=knowledge_sources(list(run.events)),
+                        guardrails=run.guardrails,
+                    )
+                    run.emit("run_failed", error=error)
+            finally:
+                self.quota.add(run.client_id, session.budget.used_tokens)
+                self.concurrency.release(run.client_id)
+                current_run_id.reset(token)
+                save_run(run.id, {**run.summary(), "events": run.events})
 
+    def _complete(self, run: Run, state: Any, response: str, handled_by: str, session: Any) -> None:
+        run.guardrails = {**session.report.to_dict(), "budget": session.budget.snapshot()}
+        if state is not None:
             run.result = clip(state.model_dump(mode="json"), 20000)
             run.result["message"] = run.message  # without the added context
-            run.status = "completed"
             if state.student_id:
                 self.conversations.update(run.conversation_id, student_id=state.student_id)
-            self.conversations.update_message(
-                run.conversation_id,
-                run.assistant_message_id,
-                content=state.final_response,
-                status="completed",
-                handled_by=state.handled_by,
-                category=state.classification.category if state.classification else None,
-                mcp_calls=mcp_calls(list(run.events)),
-                knowledge=knowledge_sources(list(run.events)),
-            )
-            run.emit(
-                "run_completed",
-                final_response=state.final_response,
-                handled_by=state.handled_by,
-                state=run.result,
-            )
-        except Exception as exc:  # noqa: BLE001
-            traceback.print_exc()
-            crewai_event_bus.flush(timeout=5)
-            run.status = "failed"
-            error = f"{type(exc).__name__}: {exc}"
-            self.conversations.update_message(
-                run.conversation_id,
-                run.assistant_message_id,
-                content="",
-                status="failed",
-                error=error,
-                mcp_calls=mcp_calls(list(run.events)),
-                knowledge=knowledge_sources(list(run.events)),
-            )
-            run.emit("run_failed", error=error)
-        finally:
-            current_run_id.reset(token)
-            save_run(run.id, {**run.summary(), "events": run.events})
+            category = state.classification.category if state.classification else None
+        else:
+            run.result = {"message": run.message, "final_response": response, "handled_by": handled_by}
+            category = None
+        run.result["guardrails"] = run.guardrails
+        run.status = "completed"
+        self.conversations.update_message(
+            run.conversation_id,
+            run.assistant_message_id,
+            content=response,
+            status="completed",
+            handled_by=handled_by,
+            category=category,
+            mcp_calls=mcp_calls(list(run.events)),
+            knowledge=knowledge_sources(list(run.events)),
+            guardrails=run.guardrails,
+        )
+        run.emit(
+            "run_completed",
+            final_response=response,
+            handled_by=handled_by,
+            state=run.result,
+            guardrails=run.guardrails,
+        )
 
     # ---------- human-in-the-loop replacements ----------
     @staticmethod
@@ -285,10 +340,13 @@ class RunManager:
             else:
                 decision = HumanDecision(
                     decision=answer.get("decision", "investigate"),
-                    reviewer=(answer.get("reviewer") or "unknown").strip(),
-                    notes=(answer.get("notes") or "").strip(),
+                    reviewer=(answer.get("reviewer") or "unknown").strip()[:100],
+                    notes=(answer.get("notes") or "").strip()[:2000],
                 )
-            run.emit("input_received", kind="human_review", decision=decision.model_dump())
+            # Signed where the human answered (RSA-PSS): the Flow verifies it before acting.
+            decision = signed_decision(decision, assessment)
+            run.emit("input_received", kind="human_review",
+                     decision=decision.model_dump(exclude={"signature"}), signed=bool(decision.signature))
             return decision
 
         return reviewer

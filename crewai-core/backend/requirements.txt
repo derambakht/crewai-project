@@ -20,6 +20,11 @@ python-docx>=1.1          # .docx
 openpyxl>=3.1             # .xlsx / .xlsm
 pillow>=10                # images
 
+# ---- guardrails (support_system/guardrails, docs/guardrails.md) ----
+guardrails-ai>=0.10,<0.11  # Guard + Validator framework (telemetry disabled in code)
+cryptography>=42          # RSA-2048 signed tool grants (PS256), signed audit log and decisions
+httpx>=0.27               # SSRF-safe fetching of web pages for the knowledge base
+
 # ---- development only ----
 pytest>=8             # tests/rag
 uharfbuzz>=0.40       # Persian text shaping for scripts/generate_persian_pdf.py

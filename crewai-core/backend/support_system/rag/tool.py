@@ -41,7 +41,7 @@ class SearchKnowledgeBaseTool(BaseTool):
             )
         except Exception as e:  # noqa: BLE001
             return f"Knowledge base search failed: {e}"
-        return format_context(response)
+        return format_context(response, caller=f"tool:{self.name}")
 
 
 def knowledge_tool(*domains: str) -> SearchKnowledgeBaseTool:

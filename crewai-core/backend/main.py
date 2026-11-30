@@ -29,18 +29,32 @@ load_dotenv(BACKEND_DIR / ".env")
 # shared with other projects); keep it inside this project.
 os.environ.setdefault("CREWAI_STORAGE_DIR", str(BACKEND_DIR / ".crewai"))
 
+from support_system import guardrails  # noqa: E402
 from support_system.flow import SupportFlow  # noqa: E402  (needs env vars loaded first)
 from support_system.samples import SAMPLES  # noqa: E402
 
 
 def run(message: str, student_id: str = "") -> None:
-    flow = SupportFlow()
-    flow.kickoff(inputs={"message": message, "student_id": student_id})
+    with guardrails.guard_session(client_id="cli", user_message=message) as session:
+        flow = SupportFlow()
+        try:
+            flow.kickoff(inputs={"message": message, "student_id": student_id})
+        except Exception:
+            if not session.budget.exceeded:
+                raise
+            print(guardrails.budget_message(session.budget.exceeded))
+            return
 
     state = flow.state
     print("\n" + "#" * 70)
-    print(f"Category    : {state.classification.category}")
+    print(f"Category    : {state.classification.category if state.classification else '-'}")
     print(f"Handled by  : {state.handled_by}")
+    report = session.report.to_dict()
+    if report["count"]:
+        print(f"Guardrails  : {report['count']} finding(s), blocked={report['blocked']}")
+        for f in report["findings"]:
+            print(f"   [{f['owasp'] or '-':5}] {f['check']:<22} {f['action']:<9} {f['message'][:90]}")
+    print(f"Budget      : {session.budget.snapshot()}")
     if state.student_id:
         print(f"Student ID  : {state.student_id}")
     if state.human_decision:

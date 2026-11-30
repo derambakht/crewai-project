@@ -64,7 +64,8 @@ cd crewai-core/frontend && npm install && npm run dev
 
 | پروژه | دستور |
 |---|---|
-| `crewai-core/backend` | `python -m pytest tests/rag` |
+| `crewai-core/backend` | `python -m pytest tests -m "not ocr and not network and not qdrant_server"` |
+| `crewai-core/backend` (گاردریل‌ها) | `python -m pytest tests/guardrails` و `python scripts/guardrails_eval.py` ([`guardrails.md`](guardrails.md#۷-تست-و-ارزیابی)) |
 | `crewai-core/frontend` | `npm run typecheck` |
 | `mcp-proxy` | `npm test`، `npm run typecheck` |
 | `mcp-sample` | `dotnet build AcademyFinance.slnx` |

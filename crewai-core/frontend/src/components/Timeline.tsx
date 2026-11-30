@@ -11,6 +11,7 @@ import {
   Loader2,
   Plug,
   PlugZap,
+  ShieldCheck,
   Users,
   Workflow,
   Wrench,
@@ -20,6 +21,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { formatDuration, KIND_LABEL, ragCallerLabel, type Step, type StepKind, type StepStatus } from '../lib/trace'
 import { DataView } from './DataView'
+import { GuardrailStepDetails } from './Guardrails'
 import { McpRoute } from './McpRoute'
 import { MODE_TITLE, RagPipeline, RagResultList } from './RagResults'
 import type { FlowGraph } from '../lib/types'
@@ -37,6 +39,7 @@ export const KIND_STYLE: Record<StepKind, { icon: LucideIcon; color: string }> =
   mcp_connect: { icon: PlugZap, color: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300' },
   knowledge: { icon: BookOpen, color: 'text-teal-700 bg-teal-50 dark:bg-teal-950 dark:text-teal-300' },
   input: { icon: Hourglass, color: 'text-pink-600 bg-pink-50 dark:bg-pink-950 dark:text-pink-300' },
+  guardrail: { icon: ShieldCheck, color: 'text-indigo-700 bg-indigo-50 dark:bg-indigo-950 dark:text-indigo-300' },
   lifecycle: { icon: Flag, color: 'text-slate-600 bg-slate-100 dark:bg-slate-800 dark:text-slate-300' },
 }
 
@@ -430,6 +433,8 @@ export function StepDetails({ step, graph }: { step: Step; graph?: FlowGraph }) 
           </Field>
         </>
       )}
+
+      {step.kind === 'guardrail' && <GuardrailStepDetails data={d} />}
 
       {(step.kind === 'flow' || step.kind === 'lifecycle') && <JsonView value={{ ...d, ...e }} />}
 

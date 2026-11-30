@@ -1,6 +1,7 @@
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 
+from support_system.guardrails.agents import guarded_agent
 from support_system.models import MessageClassification
 
 
@@ -13,7 +14,7 @@ class IntakeCrew:
 
     @agent
     def intake_agent(self) -> Agent:
-        return Agent(config=self.agents_config["intake_agent"], verbose=True)
+        return guarded_agent(self.agents_config["intake_agent"], verbose=True)
 
     @task
     def classify_message_task(self) -> Task:

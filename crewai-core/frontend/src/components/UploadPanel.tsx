@@ -2,7 +2,7 @@
  * Upload documents to the knowledge base (docs/rag-upload-design.md, 4-2):
  * drag & drop, domains, OCR engine, and the progress of every background job.
  */
-import { AlertTriangle, CheckCircle2, CloudUpload, FileUp, Loader2, ShieldCheck, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CloudUpload, FileUp, Globe, Loader2, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import type { OcrMode, UploadConfig, UploadJob } from '../lib/types'
@@ -119,6 +119,25 @@ export function UploadPanel({ onIndexed }: { onIndexed: () => void }) {
     setSending(false)
   }
 
+  // Web page -> knowledge base. The server fetches it (SSRF-safe), keeps only the
+  // visible text and scans the hidden parts and every chunk for indirect prompt injection.
+  const [url, setUrl] = useState('')
+  const [urlSending, setUrlSending] = useState(false)
+  const addUrl = async () => {
+    if (!/^https?:\/\//i.test(url.trim()) || !domains.length) return
+    setUrlSending(true)
+    setError(null)
+    try {
+      const job = await api.addDocumentUrl(url.trim(), domains, '')
+      setJobs((cur) => [job, ...cur])
+      setUrl('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setUrlSending(false)
+    }
+  }
+
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <h2 className="flex items-center gap-2 text-sm font-bold">
@@ -156,6 +175,30 @@ export function UploadPanel({ onIndexed }: { onIndexed: () => void }) {
           {config && <Badge>حداکثر {config.max_mb} مگابایت</Badge>}
         </div>
         <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => (pick(e.target.files), (e.target.value = ''))} />
+      </div>
+
+      <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/50">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Globe className="size-3.5 text-teal-600" /> افزودن صفحه وب (HTML، PDF یا Word از طریق آدرس)
+        </span>
+        <div className="flex gap-2">
+          <input
+            dir="ltr"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addUrl()}
+            className={inputClass}
+            placeholder="https://example.com/help/refund-policy"
+          />
+          <Button size="sm" variant="primary" onClick={addUrl} loading={urlSending} disabled={!/^https?:\/\//i.test(url.trim()) || !domains.length}>
+            افزودن
+          </Button>
+        </div>
+        <p className="flex items-center gap-1.5 text-slate-500">
+          <ShieldCheck className="size-3.5 text-emerald-600" />
+          فقط متن قابل‌مشاهده صفحه ایندکس می‌شود؛ متن پنهان و دستورهای مخفی برای هوش مصنوعی حذف و بررسی می‌شوند.
+          دامنه: {domains.map((d) => DOMAINS.find((x) => x.key === d)?.label ?? d).join('، ') || '—'}
+        </p>
       </div>
 
       {files.length > 0 && (
@@ -304,7 +347,44 @@ function JobRow({ job }: { job: UploadJob }) {
           <div className="h-full bg-teal-500 transition-all" style={{ width: `${pct}%` }} />
         </div>
       )}
+      <GuardrailNotes job={job} />
     </li>
+  )
+}
+
+/** Indirect prompt injection found while indexing (quarantined / sanitized chunks, hidden web text). */
+function GuardrailNotes({ job }: { job: UploadJob }) {
+  const g = job.result?.guardrails
+  const web = job.meta?.web
+  const quarantined = g?.quarantined?.length ?? 0
+  const sanitized = g?.sanitized?.length ?? 0
+  const hidden = web?.hidden_injection as string | undefined
+  if (!quarantined && !sanitized && !hidden && !job.meta?.source_url) return null
+  return (
+    <div className="mt-1.5 space-y-1">
+      {job.meta?.source_url && (
+        <div className="truncate font-mono text-[10.5px] text-slate-400" dir="ltr">
+          {job.meta.source_url}
+        </div>
+      )}
+      {(quarantined > 0 || sanitized > 0) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ShieldAlert className="size-3.5 text-rose-600" />
+          {quarantined > 0 && <Badge tone="rose">{quarantined} قطعه قرنطینه شد (ایندکس نشد)</Badge>}
+          {sanitized > 0 && <Badge tone="violet">{sanitized} قطعه پاک‌سازی شد</Badge>}
+        </div>
+      )}
+      {g?.quarantined?.slice(0, 3).map((q) => (
+        <div key={q.chunk} dir="auto" className="rounded bg-rose-50 p-1.5 text-[11px] text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+          {q.preview}…
+        </div>
+      ))}
+      {hidden && (
+        <p className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="size-3.5" /> متن پنهان این صفحه شامل دستور برای هوش مصنوعی بود و حذف شد.
+        </p>
+      )}
+    </div>
   )
 }
 

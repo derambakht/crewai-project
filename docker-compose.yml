@@ -97,6 +97,8 @@ services:
       - crewai-rag:/app/backend/.rag
       - crewai-storage:/app/backend/.crewai
       - crewai-uploads:/app/backend/knowledge/uploads
+      # RSA-2048 keys of the guardrails (signed tool grants / decisions / audit log)
+      - crewai-guardrails:/app/backend/.guardrails
     ports:
       - "127.0.0.1:8010:8010"
     depends_on:
@@ -111,3 +113,4 @@ volumes:
   crewai-rag:
   crewai-storage:
   crewai-uploads:
+  crewai-guardrails:

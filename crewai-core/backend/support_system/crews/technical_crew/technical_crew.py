@@ -1,6 +1,7 @@
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, task
 
+from support_system.guardrails.agents import answer_guardrail, guarded_agent, guardrail_retries
 from support_system.models import TechnicalTriage
 from support_system.rag.tool import knowledge_tool
 
@@ -34,20 +35,20 @@ class TechnicalCrew:
     # ---------- agents ----------
     @agent
     def support_agent(self) -> Agent:
-        return Agent(config=self.agents_config["support_agent"], verbose=True)
+        return guarded_agent(self.agents_config["support_agent"], verbose=True)
 
     @agent
     def database_agent(self) -> Agent:
-        return Agent(
-            config=self.agents_config["database_agent"],
+        return guarded_agent(
+            self.agents_config["database_agent"],
             tools=[knowledge_tool(*SPECIALIST_DOMAINS["database"])],
             verbose=True,
         )
 
     @agent
     def network_agent(self) -> Agent:
-        return Agent(
-            config=self.agents_config["network_agent"],
+        return guarded_agent(
+            self.agents_config["network_agent"],
             tools=[knowledge_tool(*SPECIALIST_DOMAINS["network"])],
             verbose=True,
         )
@@ -62,11 +63,19 @@ class TechnicalCrew:
 
     @task
     def database_task(self) -> Task:
-        return Task(config=self.tasks_config["database_task"])
+        return Task(
+            config=self.tasks_config["database_task"],
+            guardrail=answer_guardrail("technical/database"),
+            guardrail_max_retries=guardrail_retries(),
+        )
 
     @task
     def network_task(self) -> Task:
-        return Task(config=self.tasks_config["network_task"])
+        return Task(
+            config=self.tasks_config["network_task"],
+            guardrail=answer_guardrail("technical/network"),
+            guardrail_max_retries=guardrail_retries(),
+        )
 
     # ---------- crews ----------
     def triage_crew(self) -> Crew:

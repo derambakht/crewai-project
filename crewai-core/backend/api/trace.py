@@ -74,6 +74,9 @@ from support_system.crews.finance_crew.mcp_config import (
     finance_tool_names,
 )
 from support_system.crews.hr_crew.mcp_config import HR_TOOL_TITLES, hr_tool_names
+from support_system.guardrails.config import get_settings as guardrail_settings
+from support_system.guardrails.detectors.pii import minimize_tool_result, redact_fields
+from support_system.guardrails.events import GuardrailCheckEvent
 from support_system.rag.events import (
     RagSearchCompletedEvent,
     RagSearchFailedEvent,
@@ -121,16 +124,31 @@ MAX_RESULT_JSON = 200_000  # MCP results bigger than this stay (clipped) text
 
 
 def tool_result(value: Any) -> Any:
-    """MCP tool results are usually JSON text: keep them as data for the UI's grids."""
+    """MCP tool results are usually JSON text: keep them as data for the UI's grids.
+
+    Sensitive fields (salary, national code, mobile, e-mail... GUARDRAILS_SENSITIVE_FIELDS)
+    are masked here too: the trace is sent to the browser and stored with the run,
+    so it must not show what the agent itself was not allowed to see.
+    """
+    sensitive = guardrail_settings().sensitive_fields if guardrail_settings().enabled else ()
     if isinstance(value, str):
         text = value.strip()
         if text[:1] in "[{" and len(text) <= MAX_RESULT_JSON:
             try:
-                return json.loads(text)
+                data = json.loads(text)
+                return redact_fields(data, sensitive)[0] if sensitive else data
             except json.JSONDecodeError:
                 pass
         return clip(value)
+    if sensitive and isinstance(value, (dict, list)):
+        value = redact_fields(value, sensitive)[0]
     return clip(value, 20000)
+
+
+def _masked_text(value: Any) -> Any:
+    if isinstance(value, str) and guardrail_settings().enabled:
+        return clip(minimize_tool_result(value, guardrail_settings().sensitive_fields)[0])
+    return clip(value)
 
 
 def _output_text(output: Any) -> str | None:
@@ -302,7 +320,7 @@ def _details(event: BaseEvent) -> dict[str, Any]:
         if mcp:
             d["mcp"] = mcp
         if t == "tool_usage_finished":
-            d["output"] = clip(e.output)
+            d["output"] = _masked_text(e.output)
             d["from_cache"] = e.from_cache
         if t == "tool_usage_error":
             d["error"] = clip(str(e.error))
@@ -351,6 +369,17 @@ def _details(event: BaseEvent) -> dict[str, Any]:
             d["diagnostics"] = clip(details.get("diagnostics"), 2000)
         if t == "rag_search_failed":
             d["error"] = clip(e.error)
+    elif t == "guardrail_check":
+        # support_system/guardrails: one event per guard run (input, context, tool, output, agency...)
+        d = {
+            "stage": e.stage,
+            "guard": e.guard,
+            "passed": e.passed,
+            "action": e.action,
+            "findings": clip(e.findings, 1500),
+            "duration_ms": round(e.duration_ms, 1) if e.duration_ms is not None else None,
+            "details": clip(e.details, 1500),
+        }
     return d
 
 
@@ -477,6 +506,7 @@ TRACED_EVENTS: list[type[BaseEvent]] = [
     RagSearchStartedEvent,
     RagSearchCompletedEvent,
     RagSearchFailedEvent,
+    GuardrailCheckEvent,
 ]
 
 # (run_id | None, serialized event) -> None

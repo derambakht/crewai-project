@@ -92,10 +92,40 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cx('size-4 animate-spin', className)} />
 }
 
+/**
+ * Model output is untrusted (OWASP LLM05). The backend already sanitizes every
+ * answer (guardrails/detectors/output_format.py); the renderer is a second line:
+ * raw HTML is never rendered, only http(s)/mailto/relative links survive and open
+ * in a new tab without referrer, and images are shown as their alt text (an image
+ * URL is a zero-click request that can leak data).
+ */
+const SAFE_URL = /^(https?:|mailto:|#|\/(?!\/))/i
+
+function safeUrl(url: string) {
+  return SAFE_URL.test(url.trim()) ? url : ''
+}
+
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="prose-chat" dir="auto">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        skipHtml
+        urlTransform={safeUrl}
+        components={{
+          a: ({ href, children: label }) =>
+            href ? (
+              <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+                {label}
+              </a>
+            ) : (
+              <span>{label}</span>
+            ),
+          img: ({ alt }) => (alt ? <span className="text-slate-400">[{alt}]</span> : null),
+        }}
+      >
+        {children}
+      </ReactMarkdown>
     </div>
   )
 }

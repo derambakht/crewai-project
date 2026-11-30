@@ -38,7 +38,13 @@ async function request<T>(path: string, init?: RequestInit & { json?: unknown })
     let detail = res.statusText
     try {
       const body = await res.json()
-      detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail ?? body)
+      // 429 from the guardrails: {detail: {message, reason, retry_after}} -> the Persian message
+      detail =
+        typeof body.detail === 'string'
+          ? body.detail
+          : typeof body.detail?.message === 'string'
+            ? body.detail.message
+            : JSON.stringify(body.detail ?? body)
     } catch {
       /* not json */
     }
@@ -94,6 +100,9 @@ export const api = {
     form.append('ocr', ocr)
     return request<UploadJob>('/rag/documents', { method: 'POST', body: form })
   },
+  /** Add a web page: fetched by the server with SSRF protection, hidden text removed and scanned. */
+  addDocumentUrl: (url: string, domains: string[], title: string) =>
+    request<UploadJob>('/rag/documents/url', { method: 'POST', json: { url, domains, title } }),
   uploadJobs: () => request<UploadJob[]>('/rag/jobs'),
   documentPreview: (docId: string) => request<DocumentPreview>(`/rag/preview?doc_id=${encodeURIComponent(docId)}`),
   reprocessDocument: (docId: string, ocr?: OcrMode) =>

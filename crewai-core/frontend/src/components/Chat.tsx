@@ -16,6 +16,7 @@ import { api } from '../lib/api'
 import { followRun, useRun } from '../lib/runStore'
 import { buildTree, currentStep, knowledgeFromEvents, mcpCallsFromEvents, type Step } from '../lib/trace'
 import type { InputRequest, Message, Sample } from '../lib/types'
+import { GuardrailSummary } from './Guardrails'
 import { McpCallsList, McpResultsPanel } from './McpRoute'
 import { KnowledgeSources } from './RagResults'
 import { McpResultView } from './McpToolRunner'
@@ -153,6 +154,7 @@ function AssistantBubble({
   const calls = message.mcp_calls ?? liveCalls
   const liveKnowledge = useMemo(() => (run ? knowledgeFromEvents(run.events) : []), [run])
   const knowledge = message.knowledge ?? liveKnowledge
+  const guardrails = message.guardrails ?? run?.guardrails
 
   return (
     <div className="flex animate-fade-in items-start gap-3">
@@ -208,6 +210,7 @@ function AssistantBubble({
         )}
         <McpResultsPanel calls={calls} />
         <McpCallsList calls={calls} />
+        {status !== 'running' && status !== 'waiting_input' && <GuardrailSummary report={guardrails} />}
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
           {category && CATEGORY[category] && <Badge tone={CATEGORY[category].tone}>{CATEGORY[category].label}</Badge>}

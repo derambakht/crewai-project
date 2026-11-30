@@ -1,6 +1,7 @@
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, task
 
+from support_system.guardrails.agents import answer_guardrail, guarded_agent, guardrail_retries
 from support_system.models import ComplaintAssessment
 from support_system.rag.tool import knowledge_tool
 
@@ -28,12 +29,12 @@ class LawCrew:
 
     @agent
     def complaint_analyst(self) -> Agent:
-        return Agent(config=self.agents_config["complaint_analyst"], verbose=True)
+        return guarded_agent(self.agents_config["complaint_analyst"], verbose=True)
 
     @agent
     def legal_advisor(self) -> Agent:
-        return Agent(
-            config=self.agents_config["legal_advisor"],
+        return guarded_agent(
+            self.agents_config["legal_advisor"],
             tools=[knowledge_tool(*POLICY_DOMAINS)],
             verbose=True,
         )
@@ -47,7 +48,11 @@ class LawCrew:
 
     @task
     def legal_response_task(self) -> Task:
-        return Task(config=self.tasks_config["legal_response_task"])
+        return Task(
+            config=self.tasks_config["legal_response_task"],
+            guardrail=answer_guardrail("law"),
+            guardrail_max_retries=guardrail_retries(),
+        )
 
     def assessment_crew(self) -> Crew:
         return Crew(

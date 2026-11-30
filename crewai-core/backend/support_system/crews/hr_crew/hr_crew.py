@@ -1,7 +1,9 @@
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, task
 
-from support_system.crews.hr_crew.mcp_config import hr_mcp_server
+from support_system.crews.hr_crew.mcp_config import hr_mcp_server, hr_tool_names
+from support_system.guardrails.agency import tool_grant
+from support_system.guardrails.agents import answer_guardrail, guarded_agent, guardrail_retries
 from support_system.models import HRReport
 
 
@@ -20,15 +22,15 @@ class HRCrew:
 
     @agent
     def hr_analyst(self) -> Agent:
-        return Agent(
-            config=self.agents_config["hr_analyst"],
+        return guarded_agent(
+            self.agents_config["hr_analyst"],
             mcps=[hr_mcp_server()],
             verbose=True,
         )
 
     @agent
     def hr_responder(self) -> Agent:
-        return Agent(config=self.agents_config["hr_responder"], verbose=True)
+        return guarded_agent(self.agents_config["hr_responder"], verbose=True)
 
     @task
     def fetch_hr_data_task(self) -> Task:
@@ -36,7 +38,11 @@ class HRCrew:
 
     @task
     def hr_response_task(self) -> Task:
-        return Task(config=self.tasks_config["hr_response_task"])
+        return Task(
+            config=self.tasks_config["hr_response_task"],
+            guardrail=answer_guardrail("hr"),
+            guardrail_max_retries=guardrail_retries(),
+        )
 
     def crew(self) -> Crew:
         return Crew(
@@ -48,5 +54,9 @@ class HRCrew:
 
     def run(self, message: str):
         """Returns (HRReport, final response text)."""
-        result = self.crew().kickoff(inputs={"message": message})
+        # RSA-signed grant: the read-only HR tools only (risk "read": hiring,
+        # terminating or approving leave can never be called, even if the
+        # hub exposes them), at most 10 calls, valid for this run only.
+        with tool_grant("HRCrew", hr_tool_names(), agent="hr_analyst", max_calls=10, risk="read"):
+            result = self.crew().kickoff(inputs={"message": message})
         return result.tasks_output[0].pydantic, result.raw

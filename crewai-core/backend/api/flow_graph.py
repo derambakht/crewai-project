@@ -17,6 +17,22 @@ from support_system.flow import SupportFlow
 from support_system.mcp_hub import HUB_NAME
 
 METHOD_INFO: dict[str, dict[str, Any]] = {
+    "screen_input": {
+        "label": "گاردریل ورودی",
+        "team": "guardrail",
+        "description": "Guardrails AI: تزریق پرامپت، جیلبریک، محتوای مضر، خروج از حوزه، حذف اطلاعات حساس و سقف طول پیام",
+    },
+    "input_gate": {"label": "دروازه امنیتی", "team": "router", "description": "ادامه پردازش یا پاسخ امن بدون اجرای crew"},
+    "refuse_input": {
+        "label": "پاسخ امن",
+        "team": "guardrail",
+        "description": "پیام رد شد (حمله، نامرتبط یا مضر) یا خوش‌آمدگویی: پاسخ ثابت بدون فراخوانی LLM",
+    },
+    "screen_output": {
+        "label": "گاردریل خروجی",
+        "team": "guardrail",
+        "description": "نشت پرامپت، اطلاعات حساس، محتوای مضر، توهم (تطبیق با منابع) و پاک‌سازی Markdown",
+    },
     "classify_message": {
         "label": "دسته‌بندی پیام",
         "team": "intake",

@@ -21,6 +21,7 @@ import {
   Loader2,
   Plug,
   Scale,
+  ShieldCheck,
   UserCheck,
   Users,
   Wallet,
@@ -44,6 +45,7 @@ export const TEAM_STYLE: Record<string, { color: string; icon: typeof Bot; name:
   finance: { color: 'var(--color-team-finance)', icon: Wallet, name: 'تیم مالی' },
   hr: { color: 'var(--color-team-hr)', icon: Users, name: 'تیم منابع انسانی' },
   human: { color: 'var(--color-team-human)', icon: UserCheck, name: 'انسان' },
+  guardrail: { color: 'var(--color-team-guardrail)', icon: ShieldCheck, name: 'گاردریل' },
 }
 
 type MethodNodeData = { node: FlowNode; run?: MethodRun; selected: boolean; anyRun: boolean }

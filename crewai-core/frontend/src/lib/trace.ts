@@ -20,6 +20,7 @@ export type StepKind =
   | 'mcp_connect'
   | 'knowledge'
   | 'input'
+  | 'guardrail'
   | 'lifecycle'
 
 export type StepStatus = 'running' | 'done' | 'failed' | 'waiting' | 'info'
@@ -101,7 +102,32 @@ export const KIND_LABEL: Record<StepKind, string> = {
   mcp_connect: 'اتصال MCP',
   knowledge: 'پایگاه دانش (RAG)',
   input: 'ورودی انسانی',
+  guardrail: 'گاردریل',
   lifecycle: 'درخواست',
+}
+
+/** Titles of the guard runs (event guardrail_check, field `guard`). */
+export const GUARD_TITLE: Record<string, string> = {
+  input: 'گاردریل ورودی',
+  output: 'گاردریل خروجی',
+  indirect_injection: 'بررسی متن بازیابی‌شده (تزریق غیرمستقیم)',
+  grant_issued: 'صدور مجوز ابزار (امضای RSA)',
+  tool_authorization: 'بررسی مجوز فراخوانی ابزار',
+  tool_result: 'بررسی داده بازگشتی ابزار',
+  task_guardrail: 'گاردریل Task (اصلاح پاسخ توسط agent)',
+  run_budget: 'سقف منابع درخواست',
+}
+
+export const ACTION_LABEL: Record<string, string> = {
+  allow: 'مجاز',
+  log: 'فقط ثبت',
+  redact: 'حذف اطلاعات حساس',
+  sanitize: 'پاک‌سازی',
+  filter: 'حذف / رد',
+  fix: 'اصلاح',
+  annotate: 'علامت‌گذاری',
+  reask: 'درخواست اصلاح',
+  block: 'مسدود',
 }
 
 export const clean = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '')
@@ -219,6 +245,19 @@ function lifecycleTitle(ev: TraceEvent): [StepKind, string, StepStatus, string?]
       ]
     case 'input_timeout':
       return ['input', 'پایان مهلت پاسخ', 'failed']
+    case 'guardrail_check': {
+      const findings: { title?: string; check: string; action: string }[] = d.findings ?? []
+      const blocked = d.action === 'block' || d.action === 'filter'
+      const changed = !blocked && findings.length > 0
+      const summary = findings.length
+        ? findings.map((f) => `${f.title ?? f.check}: ${ACTION_LABEL[f.action] ?? f.action}`).join('، ')
+        : d.guard === 'grant_issued'
+          ? `${d.details?.grant?.crew ?? ''} · ${(d.details?.grant?.tools ?? []).length} ابزار · سقف ${d.details?.grant?.max_calls ?? '-'} فراخوانی`
+          : d.guard === 'tool_authorization'
+            ? `${d.details?.tool ?? ''} · مجاز`
+            : 'بدون مورد'
+      return ['guardrail', GUARD_TITLE[d.guard] ?? d.guard, blocked ? 'failed' : changed ? 'info' : 'done', summary]
+    }
     default:
       return ['lifecycle', ev.type, 'info']
   }

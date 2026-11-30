@@ -93,6 +93,7 @@ class ManifestEntry:
     uploaded: bool = False             # from the UI (knowledge/uploads/manifest.yaml)
     original_name: str | None = None
     uploaded_at: str | None = None
+    source_url: str | None = None       # web pages added by URL
 
 
 def _entries(data: dict, uploaded: bool) -> list[ManifestEntry]:
@@ -108,6 +109,7 @@ def _entries(data: dict, uploaded: bool) -> list[ManifestEntry]:
                 uploaded=uploaded,
                 original_name=item.get("original_name"),
                 uploaded_at=item.get("uploaded_at"),
+                source_url=item.get("source_url"),
             )
         )
     return out
@@ -133,6 +135,7 @@ class RagService:
         self.last_ingest: dict[str, Any] | None = None
         self.last_error: str | None = None
         self.rerank_error: str | None = None
+        self.last_guard_report: dict[str, Any] | None = None
 
     # -- manifest --------------------------------------------------------------
     @property
@@ -209,8 +212,10 @@ class RagService:
         with self._ingest_lock:
             self.store.ensure_collection(self.embedder.dimension)
             chunks, doc = self._index_document(entry, path, progress, use_cache)
+            guard = dict(self.last_guard_report or {})
         return {"doc_id": doc_id, "chunks": chunks, "title": doc.title,
-                "extraction": doc.report.summary() if doc.report else None}
+                "extraction": doc.report.summary() if doc.report else None,
+                "guardrails": guard}
 
     def preview(self, doc_id: str) -> dict[str, Any]:
         """Extracted text per page + extraction report (cached for PDFs and images)."""
@@ -226,12 +231,63 @@ class RagService:
             "summary": doc.report.summary() if doc.report else None,
         }
 
+    def _guard_chunks(self, entry: ManifestEntry, chunks: list) -> tuple[list, dict[str, Any]]:
+        """Data-poisoning defence (OWASP LLM04/LLM08): scan every chunk before it is embedded.
+
+        quarantine  the chunk tries to instruct an AI (or the judge says so) -> not indexed
+        sanitize    suspicious sentences / hidden characters neutralized -> indexed cleaned
+        """
+        report: dict[str, Any] = {"scanned": len(chunks), "quarantined": [], "sanitized": [], "judge_calls": 0}
+        try:
+            from support_system.guardrails import get_settings as guard_settings
+            from support_system.guardrails import screen_context
+            from support_system.guardrails.judge import JudgeError, judge_available, judge_text
+        except Exception as e:  # noqa: BLE001
+            log.warning("guardrails unavailable, indexing without the injection scan: %s", e)
+            return chunks, report
+        gs = guard_settings()
+        if not gs.enabled:
+            return chunks, report
+        kept = []
+        for chunk in chunks:
+            decision = screen_context(chunk.text, f"{entry.path}#{chunk.index}", stage="ingest", record=False)
+            quarantine = decision.quarantined
+            reason = decision.finding.message if decision.finding else ""
+            # gray zone: ask the judge whether the passage instructs an AI
+            if not quarantine and decision.score >= gs.context_sanitize_threshold and judge_available():
+                try:
+                    report["judge_calls"] += 1
+                    verdict = judge_text(chunk.text)
+                    if verdict.injection >= 0.7:
+                        quarantine, reason = True, f"judge: {verdict.reason}"
+                except JudgeError as e:
+                    log.warning("ingest judge failed: %s", e)
+            item = {"chunk": chunk.index, "section": chunk.section, "score": round(decision.score, 3),
+                    "preview": chunk.text[:160], "reason": reason[:200]}
+            if quarantine and gs.mode == "enforce":
+                report["quarantined"].append(item)
+                continue
+            if decision.changed:
+                chunk.text = decision.text
+                report["sanitized"].append(item)
+            kept.append(chunk)
+        for i, chunk in enumerate(kept):  # contiguous indexes (chunk 0 carries the document info)
+            chunk.index = i
+        if report["quarantined"] or report["sanitized"]:
+            log.warning("guardrails on %s: %d quarantined, %d sanitized chunks",
+                        entry.path, len(report["quarantined"]), len(report["sanitized"]))
+        return kept, report
+
     def _index_document(self, entry: ManifestEntry, path, progress=None, use_cache: bool = True):
         doc = load_document(path, entry.path, entry.title, ocr=entry.ocr, progress=progress, use_cache=use_cache)
         if progress:
             progress("index", 0, 1)
         s = self.settings
         chunks = chunk_document(doc, s.chunk_target, s.chunk_max, s.chunk_overlap)
+        chunks, guard_report = self._guard_chunks(entry, chunks)
+        self.last_guard_report = {"doc_id": entry.path, **guard_report}
+        guard_summary = {"quarantined": len(guard_report["quarantined"]), "sanitized": len(guard_report["sanitized"]),
+                         "scanned": guard_report["scanned"]}
         texts = [c.embedding_text(doc.title) for c in chunks]
         dense = self.embedder.embed_documents(texts) if texts else []
         sparse = [encode_document(t) for t in texts]
@@ -259,7 +315,9 @@ class RagService:
                     "ocr": entry.ocr,
                     "uploaded": entry.uploaded,
                     "original_name": entry.original_name,
+                    "source_url": entry.source_url,
                     "extraction": doc.report.summary() if doc.report else None,
+                    "guardrails": guard_summary,
                 }
             )
         self.store.delete_document(entry.path)
@@ -477,6 +535,8 @@ class RagService:
                     "uploaded_at": entry.uploaded_at,
                     "ocr": entry.ocr,
                     "extraction": info.get("extraction"),
+                    "source_url": entry.source_url,
+                    "guardrails": info.get("guardrails"),
                 }
             )
         return out

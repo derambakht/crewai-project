@@ -31,6 +31,10 @@
     GET    /api/rag/preview?doc_id=            extracted text per page + extraction report
     POST   /api/rag/reprocess                  extract again (e.g. with another OCR engine)
     DELETE /api/rag/documents?doc_id=          delete an uploaded document
+    POST   /api/rag/documents/url              add a web page (SSRF-safe fetch, hidden text removed)
+
+    GET    /api/guardrails                     guardrail settings, limits, public signing key
+    GET    /api/guardrails/audit/verify        verify the signed audit log (localhost / admin token)
 """
 
 from __future__ import annotations
@@ -52,6 +56,7 @@ from api.flow_graph import flow_graph
 from api.mcp_registry import MCPError, MCPRegistry, stdio_allowed
 from api.runs import TERMINAL, RunManager
 from api.store import ConversationStore, load_run
+from support_system import guardrails
 from support_system.crews.finance_crew.mcp_config import describe_finance_mcp
 from support_system.crews.hr_crew.mcp_config import describe_hr_mcp
 from support_system.mcp_hub import HUB_NAME, hub_url
@@ -102,11 +107,11 @@ class ChatRequest(BaseModel):
 
 
 class InputAnswer(BaseModel):
-    request_id: str
-    student_id: str | None = None
+    request_id: str = Field(max_length=64)
+    student_id: str | None = Field(default=None, max_length=32)
     decision: Literal["approve", "reject", "investigate"] | None = None
-    reviewer: str | None = None
-    notes: str | None = None
+    reviewer: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class MCPServerCreate(BaseModel):
@@ -139,7 +144,14 @@ def health() -> dict[str, Any]:
         "mcp_hub": {"name": HUB_NAME, "url": hub_url()} if hub_url() else None,
         "mcp_allow_stdio": stdio_allowed(),
         "rag": _rag_health(),
+        "guardrails": guardrails_summary(),
     }
+
+
+def guardrails_summary() -> dict[str, Any]:
+    from support_system.guardrails.guards import settings_snapshot
+
+    return settings_snapshot()
 
 
 def _rag_health() -> dict[str, Any] | None:
@@ -203,15 +215,76 @@ def delete_conversation(conversation_id: str) -> dict[str, bool]:
     return {"deleted": True}
 
 
+# ---------------------------------------------------------------- guardrails (LLM10: limits per client)
+LIMIT_MESSAGES = {
+    "rate_per_minute": "تعداد پیام‌های شما در یک دقیقه از حد مجاز گذشته است. لطفاً کمی صبر کنید.",
+    "rate_per_day": "سقف تعداد پیام‌های امروز شما پر شده است. لطفاً فردا دوباره تلاش کنید.",
+    "daily_token_quota": "سقف مصرف روزانه شما پر شده است. لطفاً فردا دوباره تلاش کنید.",
+    "concurrent_per_client": "درخواست قبلی شما هنوز در حال پردازش است. لطفاً تا پایان آن صبر کنید.",
+    "server_busy": "سرور در حال حاضر مشغول است. لطفاً چند ثانیه دیگر دوباره تلاش کنید.",
+}
+
+
+def client_id(request: Request) -> str:
+    """Who the limits apply to: the client's IP (behind a trusted proxy: X-Forwarded-For)."""
+    if os.getenv("GUARDRAILS_TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes"):
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def _too_many(decision) -> HTTPException:  # noqa: ANN001
+    return HTTPException(
+        429,
+        detail={"reason": decision.reason, "retry_after": decision.retry_after, "limit": decision.limit,
+                "message": LIMIT_MESSAGES.get(decision.reason, "تعداد درخواست‌ها بیش از حد مجاز است.")},
+        headers={"Retry-After": str(max(1, decision.retry_after))},
+    )
+
+
+_search_rate = guardrails.RateLimiter(
+    guardrails.get_settings().rate_per_minute * 3, guardrails.get_settings().rate_per_day * 3
+)
+
+
+@app.get("/api/guardrails")
+def guardrails_status(request: Request) -> dict[str, Any]:
+    info = guardrails.status()
+    cid = client_id(request)
+    info["you"] = {"client": cid, "active_runs": runs.concurrency.active().get(cid, 0),
+                   "tokens_today": runs.quota.used(cid)}
+    return info
+
+
+@app.get("/api/guardrails/audit/verify")
+def guardrails_audit_verify(request: Request) -> dict[str, Any]:
+    token = os.getenv("RAG_ADMIN_TOKEN", "").strip()
+    local = request.client is not None and request.client.host in ("127.0.0.1", "::1", "localhost")
+    if not (local or (token and request.headers.get("x-rag-admin-token") == token)):
+        raise HTTPException(403, "allowed from localhost or with X-RAG-Admin-Token")
+    from support_system.guardrails.agency.audit import verify_audit_log
+
+    return verify_audit_log()
+
+
 # ---------------------------------------------------------------- chat & runs
 @app.post("/api/chat")
-def chat(body: ChatRequest) -> dict[str, Any]:
-    conversation_id = body.conversation_id
-    if not conversation_id or not conversations.get(conversation_id):
-        conversation_id = conversations.create(student_id=body.student_id)["id"]
-    if body.student_id:
-        conversations.update(conversation_id, student_id=body.student_id)
-    run = runs.start(conversation_id, body.message.strip(), body.student_id)
+def chat(body: ChatRequest, request: Request) -> dict[str, Any]:
+    cid = client_id(request)
+    admitted = runs.admit(cid)  # rate limit, daily token quota, concurrency slot
+    if not admitted.allowed:
+        raise _too_many(admitted)
+    try:
+        conversation_id = body.conversation_id
+        if not conversation_id or not conversations.get(conversation_id):
+            conversation_id = conversations.create(student_id=body.student_id)["id"]
+        if body.student_id:
+            conversations.update(conversation_id, student_id=body.student_id)
+        run = runs.start(conversation_id, body.message.strip(), body.student_id, client_id=cid)
+    except Exception:
+        runs.concurrency.release(cid)
+        raise
     return {"run": run.summary(), "conversation": conversations.get(conversation_id)}
 
 
@@ -401,7 +474,11 @@ def rag_documents() -> list[dict[str, Any]]:
 
 
 @app.post("/api/rag/search")
-def rag_search(body: RagSearchRequest) -> dict[str, Any]:
+def rag_search(body: RagSearchRequest, request: Request) -> dict[str, Any]:
+    if guardrails.get_settings().enabled:
+        limited = _search_rate.hit(client_id(request))
+        if not limited.allowed:
+            raise _too_many(limited)
     try:
         response = _rag().search(
             body.query, domains=body.domains or None, mode=body.mode, top_k=body.top_k,
@@ -454,6 +531,24 @@ async def rag_upload(
         )
     except UploadError as exc:
         raise HTTPException(413 if "حجم" in str(exc) else 400, str(exc)) from exc
+    return job.to_dict()
+
+
+class RagUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    domains: list[str] = Field(min_length=1, max_length=8)
+    title: str = Field(default="", max_length=200)
+
+
+@app.post("/api/rag/documents/url")
+async def rag_upload_url(body: RagUrlRequest, request: Request) -> dict[str, Any]:
+    """Add a web page to the knowledge base (indirect-injection and SSRF guarded)."""
+    manager = _uploads()
+    _require_admin(request, manager.service)
+    try:
+        job = await asyncio.to_thread(manager.submit_url, body.url.strip(), body.domains, body.title or None)
+    except UploadError as exc:
+        raise HTTPException(400, str(exc)) from exc
     return job.to_dict()
 
 

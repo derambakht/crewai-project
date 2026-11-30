@@ -16,7 +16,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 SearchMode = Literal["hybrid", "semantic", "keyword"]
 SEARCH_MODES: tuple[str, ...] = ("hybrid", "semantic", "keyword")
-PIPELINE_VERSION = 2  # bump when normalization/chunking/extraction changes: documents are re-indexed
+# bump when normalization/chunking/extraction changes: documents are re-indexed
+# 3: chunks are scanned by the guardrails (indirect prompt injection) before indexing
+PIPELINE_VERSION = 3
 
 
 class RagConfigError(RuntimeError):

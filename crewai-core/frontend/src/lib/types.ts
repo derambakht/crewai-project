@@ -28,6 +28,46 @@ export interface Message {
   mcp_calls?: McpCallSummary[]
   /** Knowledge-base searches made while answering (sources of the answer). */
   knowledge?: KnowledgeSearch[]
+  /** What the guardrails found and did while answering (support_system/guardrails). */
+  guardrails?: GuardrailReport
+}
+
+// ------------------------------------------------------------------ guardrails
+export type GuardrailAction =
+  | 'allow' | 'log' | 'redact' | 'sanitize' | 'filter' | 'fix' | 'annotate' | 'reask' | 'block'
+export type GuardrailSeverity = 'info' | 'low' | 'medium' | 'high' | 'critical'
+
+export interface GuardrailFinding {
+  check: string
+  title: string
+  owasp: string
+  owasp_title: string
+  stage: string
+  severity: GuardrailSeverity
+  action: GuardrailAction
+  message: string
+  score?: number | null
+  validator?: string | null
+  details?: Record<string, any>
+  ts: number
+}
+
+export interface GuardrailReport {
+  blocked: boolean
+  blocked_by: string | null
+  max_severity: GuardrailSeverity
+  count: number
+  findings: GuardrailFinding[]
+  budget?: {
+    llm_calls: number
+    judge_calls: number
+    tokens: number
+    estimated_tokens: number
+    tool_calls: number
+    seconds: number
+    limits: Record<string, number>
+    exceeded: string | null
+  }
 }
 
 // ------------------------------------------------------------------ RAG
@@ -124,6 +164,10 @@ export interface RagDocument {
   uploaded_at?: string | null
   ocr?: OcrMode
   extraction?: ExtractionSummary | null
+  /** web pages added by URL */
+  source_url?: string | null
+  /** indirect-injection scan at indexing: chunks dropped / cleaned */
+  guardrails?: { scanned: number; quarantined: number; sanitized: number } | null
 }
 
 export type OcrMode = 'auto' | 'local' | 'cloud' | 'off'
@@ -145,7 +189,14 @@ export interface UploadJob {
   total: number
   message: string
   error: string | null
-  result: { chunks: number; title: string; extraction: ExtractionSummary | null } | null
+  result: {
+    chunks: number
+    title: string
+    extraction: ExtractionSummary | null
+    guardrails?: { scanned: number; quarantined: { chunk: number; preview: string; reason: string }[]; sanitized: { chunk: number }[] }
+  } | null
+  /** web pages: fetch + hidden-text scan report */
+  meta?: { source_url?: string; web?: Record<string, any> }
   created_at: number
   updated_at: number
 }
@@ -267,6 +318,7 @@ export interface Health {
   mcp_hub?: { name: string; url: string } | null
   mcp_allow_stdio: boolean
   rag?: { backend: string | null; ready: boolean; error: string | null } | null
+  guardrails?: { enabled: boolean; mode: string; judge: string; moderation: string; tool_policy: string }
 }
 
 export interface FlowNode {
@@ -276,7 +328,7 @@ export interface FlowNode {
   router_paths: string[]
   trigger_methods: string[]
   label: string
-  team?: 'intake' | 'router' | 'technical' | 'law' | 'finance' | 'hr' | 'human'
+  team?: 'intake' | 'router' | 'technical' | 'law' | 'finance' | 'hr' | 'human' | 'guardrail'
   crew?: string
   agents?: string[]
   knowledge?: string[]

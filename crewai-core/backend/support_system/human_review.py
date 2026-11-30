@@ -41,4 +41,14 @@ def console_reviewer(message: str, assessment: ComplaintAssessment) -> HumanDeci
     reviewer = input("Your name: ").strip() or "unknown"
     notes = input("Notes for the student (optional): ").strip()
     print("=" * 70 + "\n")
-    return HumanDecision(decision=_CHOICES[choice], reviewer=reviewer, notes=notes)
+    return signed_decision(HumanDecision(decision=_CHOICES[choice], reviewer=reviewer, notes=notes), assessment)
+
+
+def signed_decision(decision: HumanDecision, assessment: ComplaintAssessment) -> HumanDecision:
+    """Sign the decision where the human gave it (RSA-PSS, guardrails/agency)."""
+    from support_system.guardrails import ensure_session
+    from support_system.guardrails.agency import sign_decision
+
+    run_id = ensure_session().run_id
+    signature = sign_decision(run_id, decision.model_dump(exclude={"signature"}), assessment.model_dump(mode="json"))
+    return decision.model_copy(update={"signature": signature})

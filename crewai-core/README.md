@@ -160,6 +160,39 @@ HR_MCP_SERVICE=hr-system           # سرویس منابع انسانی در hub
 - اگر `MCP_HUB_URL` خالی باشد، مسیر HR پاسخ «سیستم منابع انسانی متصل نیست» می‌دهد.
 - اضافه کردن سرویس دیگر از hub: یک crew با `mcps=[hub_server("<service>", {...ابزارها})]` بسازید.
 
+## گاردریل‌ها (Guardrails AI)
+
+مستندات کامل: [`docs/guardrails.md`](../docs/guardrails.md) در ریشه مخزن. کد: `backend/support_system/guardrails/`.
+
+```
+پیام ─► rate limit/سهمیه (API) ─► screen_input ─► Flow و crewها ─► screen_output ─► پاسخ
+            LLM10                  LLM01/02/10       │                LLM02/05/07/09
+                                                     ├─ RAG: اسکن قطعه‌ها در ایندکس و گزیده‌ها در بازیابی (LLM01/04/08)
+                                                     ├─ ابزارها: مجوز امضاشده RSA-2048 (PS256) + ماسک فیلدهای حساس (LLM06/02)
+                                                     ├─ LLM: بودجه هر اجرا در before_llm_call (LLM10)
+                                                     └─ Task guardrail: عدد/استناد بی‌پشتوانه ← اصلاح توسط agent (LLM09)
+```
+
+| # | گاردریل | Validator (Guardrails AI) |
+|---|---|---|
+| 1 | تزریق پرامپت | `academy/prompt_injection` |
+| 2 | تزریق غیرمستقیم (PDF، Word، صفحه وب، داده ابزار) | `academy/indirect_injection` |
+| 3 | جیلبریک | `academy/jailbreak` |
+| 4 | توهم | `academy/grounded` + گاردریل Task در CrewAI |
+| 5 | اطلاعات حساس | `academy/sensitive_info` + ماسک فیلدهای خروجی ابزار |
+| 6 | محتوای مضر | `academy/harmful_content` (OpenAI moderation + واژه‌نامه محلی) |
+| 7 | خروج از حوزه | `academy/scope` |
+| 8 | اختیارات بیش از حد | مجوز ابزار امضاشده RSA-2048، سیاست آرگومان، لاگ ممیزی و تصمیم انسانی امضاشده |
+| 9 | مدیریت خروجی | `academy/safe_markdown` + رندر امن در فرانت‌اند |
+| 10 | مصرف بی‌حد | `academy/max_input_size`، rate limit، سهمیه توکن، بودجه اجرا، سقف agentها |
+
+```bash
+cd backend
+python -m pytest tests/guardrails             # تست‌های آفلاین
+python scripts/guardrails_eval.py             # ارزیابی روی eval/guardrails_cases.jsonl
+python scripts/guardrails_keys.py show        # کلید RSA-2048 (در اولین اجرا خودکار ساخته می‌شود)
+```
+
 ## ساختار پروژه
 
 ```
@@ -189,6 +222,11 @@ backend/                          Python: CrewAI + API
         mcp_config.py             ابزارهای مجاز (فقط خواندنی) سرویس hr-system
     mcp_hub.py                    اتصال به MCP hub سازمان و فیلتر ابزارها برای هر سرویس
         config/agents.yaml, tasks.yaml   ← تعریف نقش‌ها و پرامپت‌ها
+    guardrails/                   گاردریل‌ها (Guardrails AI + hookهای CrewAI) - docs/guardrails.md
+      validators.py, guards.py    Validatorها و Guardهای ورودی / context / خروجی
+      detectors/                  تشخیص‌دهنده‌های آفلاین فارسی/انگلیسی
+      agency/                     کلید RSA-2048، مجوز امضاشده ابزار، hook ابزار، لاگ ممیزی
+      consumption.py, web.py      سقف مصرف؛ دریافت امن صفحه وب (SSRF)
     rag/                          پایگاه دانش (RAG فارسی)
       persian/                    نرمال‌سازی، توکن‌ساز، جمله‌بندی، ایست‌واژه‌ها
       loaders.py, chunker.py      خواندن md/txt/pdf (با اصلاح متن RTL) و تکه‌بندی ساختارمحور
@@ -375,9 +413,12 @@ CrewAI برای هر قدم یک رویداد روی **Event Bus** خود منت
 ## نکات امنیتی
 
 - شماره دانشجویی به‌تنهایی احراز هویت نیست؛ در محیط واقعی باید از کاربر لاگین‌شده گرفته شود.
-- سیستم منابع انسانی شامل اطلاعات شخصی و **حقوق** کارمندان است و چت‌بات بدون احراز هویت آن را نشان
-  می‌دهد؛ برای استفاده واقعی، دسترسی را بر اساس نقش کاربر محدود کنید (یا فیلدهای حساس را از `HR_TOOLS`
-  / پاسخ‌ها حذف کنید). ابزارهای تغییر داده در اختیار agent نیستند.
+- سیستم منابع انسانی شامل اطلاعات شخصی و **حقوق** کارمندان است. گاردریل‌ها فیلدهای حساس (حقوق، کد ملی،
+  موبایل، ایمیل… `GUARDRAILS_SENSITIVE_FIELDS`) را قبل از رسیدن به agent، در trace و در صفحه MCP ماسک می‌کنند؛
+  برای استفاده واقعی، دسترسی را بر اساس نقش کاربر هم محدود کنید. ابزارهای تغییر داده در اختیار agent نیستند و
+  مجوز امضاشده RSA هم فقط ابزارهای خواندنی را پوشش می‌دهد.
+- کلید خصوصی RSA گاردریل‌ها در `backend/.guardrails/keys` است (در git نیست)؛ در محیط واقعی
+  `GUARDRAILS_KEY_PASSPHRASE` را تنظیم کنید.
 - `MCP_HUB_TOKEN` فقط در `backend/.env` است و به مرورگر فرستاده نمی‌شود.
 - API فعلاً احراز هویت ندارد و به‌طور پیش‌فرض فقط روی `127.0.0.1` اجرا می‌شود. قبل از انتشار،
   احراز هویت و سطح دسترسی (به‌خصوص برای بررسی انسانی و صفحه MCP) اضافه کنید.

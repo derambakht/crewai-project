@@ -14,6 +14,9 @@ backend/.rag/
 backend/eval/last_report.json
 # documents uploaded from the UI (organization files, may be confidential)
 backend/knowledge/uploads/
+# guardrails: RSA private key (never commit) and the eval report
+backend/.guardrails/
+backend/eval/guardrails_last_report.json
 .pytest_cache/
 
 # frontend

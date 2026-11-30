@@ -13,6 +13,9 @@ backend/.rag
 backend/.crewai
 backend/knowledge/uploads
 backend/eval/last_report.json
+backend/eval/guardrails_last_report.json
+# RSA private key of the guardrails: generated in the container's volume, never baked into the image
+backend/.guardrails
 
 # frontend
 frontend/node_modules

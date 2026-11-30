@@ -115,7 +115,8 @@ class QdrantStore:
                     self.collection, scroll_filter=first, limit=256, offset=offset,
                     with_payload=["doc_id", "doc_hash", "pipeline_version", "title", "domain",
                                   "doc_chunks", "indexed_at", "embedding_model", "pages",
-                                  "ocr", "uploaded", "original_name", "extraction"],
+                                  "ocr", "uploaded", "original_name", "extraction",
+                                  "source_url", "guardrails"],
                     with_vectors=False,
                 )
                 for p in points:

@@ -7,7 +7,7 @@
  * by id because EventSource reconnects replay the backlog.
  */
 import { useSyncExternalStore } from 'react'
-import type { InputRequest, RunStatus, TraceEvent } from './types'
+import type { GuardrailReport, InputRequest, RunStatus, TraceEvent } from './types'
 
 export interface RunState {
   id: string
@@ -18,6 +18,7 @@ export interface RunState {
   handledBy?: string
   error?: string
   state?: Record<string, any>
+  guardrails?: GuardrailReport
   startedAt?: number
   endedAt?: number
   /** false while the live stream is disconnected (server stopped / network) */
@@ -63,6 +64,7 @@ function reduce(run: RunState, event: TraceEvent): RunState {
       next.finalResponse = event.data.final_response
       next.handledBy = event.data.handled_by
       next.state = event.data.state
+      next.guardrails = event.data.guardrails
       next.endedAt = event.ts
       break
     case 'run_failed':

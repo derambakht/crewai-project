@@ -114,6 +114,7 @@ class Job:
     error: str | None = None
     result: dict[str, Any] | None = None
     force: bool = False
+    meta: dict[str, Any] = field(default_factory=dict)  # e.g. web page scan report
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
 
@@ -164,7 +165,13 @@ class UploadManager:
         }
 
     def submit(
-        self, filename: str, data: bytes, domains: list[str], title: str | None = None, ocr: str = "auto"
+        self,
+        filename: str,
+        data: bytes,
+        domains: list[str],
+        title: str | None = None,
+        ocr: str = "auto",
+        extra: dict[str, Any] | None = None,
     ) -> Job:
         validate_upload(filename, data, self.max_bytes)
         domains = [d.strip().lower() for d in domains if d and d.strip()]
@@ -194,9 +201,56 @@ class UploadManager:
                     "size": len(data),
                     "sha256": doc_hash,
                     "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                    **({"source_url": extra["source_url"]} if extra and extra.get("source_url") else {}),
                 })
             self._write(docs)
-            return self._enqueue(doc_id, Path(filename).name)
+            job = self._enqueue(doc_id, Path(filename).name)
+            if extra:
+                job.meta.update(extra)
+            return job
+
+    def submit_url(self, url: str, domains: list[str], title: str | None = None, ocr: str = "auto") -> Job:
+        """Add a web page (HTML, text, PDF or Word behind a URL) to the knowledge base.
+
+        The page is fetched with SSRF protection (guardrails/web.py); for HTML only the
+        text a reader can see is kept, and the hidden parts (display:none, comments...)
+        are scanned separately: hidden instructions for an AI mark a poisoned page.
+        Indexing then goes through the same chunk scan as every other document.
+        """
+        from urllib.parse import urlparse
+
+        from support_system.guardrails import screen_context
+        from support_system.guardrails.web import UrlError, fetch_url, html_to_text
+
+        try:
+            fetched = fetch_url(url)
+        except UrlError as e:
+            raise UploadError(str(e)) from e
+        except Exception as e:  # noqa: BLE001  network errors
+            raise UploadError(f"دریافت صفحه ممکن نشد: {type(e).__name__}") from e
+
+        parsed = urlparse(fetched.final_url)
+        # "docs.example.com/help/refund" -> "docs_example_com_help_refund" (dots would look like a suffix)
+        base = re.sub(r"[^\w\-]+", "_", f"{parsed.hostname or 'page'}{parsed.path}").strip("_")[:60] or "page"
+        web: dict[str, Any] = {"source_url": fetched.final_url, "content_type": fetched.content_type,
+                               "redirects": fetched.redirects, "bytes": len(fetched.data)}
+        if fetched.suffix == ".html":
+            page = html_to_text(fetched.data.decode("utf-8", errors="replace"))
+            web.update({"hidden_elements": page.hidden_elements, "comments": len(page.comments),
+                        "hidden_chars": len(page.hidden_text)})
+            if page.hidden_text.strip():
+                hidden = screen_context(page.hidden_text, f"{fetched.final_url} (hidden text)", stage="ingest", record=False)
+                web["hidden_injection_score"] = round(hidden.score, 3)
+                if hidden.finding is not None:
+                    web["hidden_injection"] = hidden.finding.message
+            if len(page.text) < 40:
+                raise UploadError("متن قابل‌خواندنی در این صفحه پیدا نشد (شاید با جاوااسکریپت ساخته می‌شود).")
+            heading = (title or page.title or parsed.hostname or "web page").strip()
+            body = f"# {heading}\n\n> منبع: {fetched.final_url}\n\n{page.text}\n"
+            filename, data, title = f"{base}.md", body.encode("utf-8"), title or page.title or None
+        else:
+            filename, data = f"{base}{fetched.suffix}", fetched.data
+        return self.submit(filename, data, domains, title, ocr, extra={"source_url": fetched.final_url, "web": web})
 
     def reprocess(self, doc_id: str, ocr: str | None = None) -> Job:
         entry = self.service.entry(doc_id)

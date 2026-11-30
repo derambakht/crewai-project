@@ -4,7 +4,7 @@ Tasks use these as `output_pydantic`, so the LLM is forced to return
 structured data that the flow can route on.
 """
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -82,11 +82,18 @@ class HRReport(BaseModel):
 
 
 class HumanDecision(BaseModel):
-    """Final decision taken by a human reviewer (instructor dismissal cases)."""
+    """Final decision taken by a human reviewer (instructor dismissal cases).
+
+    `signature` is an RSA-PSS signature (guardrails/agency) over the run, the
+    decision and a hash of the assessment it answers: the Flow only acts on a
+    decision whose signature verifies (excessive agency: a high-impact step
+    needs an authenticated human approval, not text that looks like one).
+    """
 
     decision: Literal["approve", "reject", "investigate"]
     reviewer: str = "unknown"
     notes: str = ""
+    signature: str = ""
 
 
 # ---------- Flow state ----------
@@ -103,3 +110,5 @@ class SupportState(BaseModel):
 
     handled_by: str = ""
     final_response: str = ""
+    # guardrail report of the run (findings, blocked or not) - see support_system/guardrails
+    guardrails: dict[str, Any] = Field(default_factory=dict)

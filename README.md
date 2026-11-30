@@ -60,6 +60,7 @@ docker compose up -d --build
 | [`docs/architecture.md`](docs/architecture.md) | اجزای سیستم، مسیر یک درخواست، نام سرویس‌ها و ابزارها در hub |
 | [`docs/docker.md`](docs/docker.md) | اجرای همه سرویس‌ها با Docker Compose |
 | [`docs/development.md`](docs/development.md) | توسعه محلی بدون Docker، ساختار monorepo و قراردادها |
+| [`docs/guardrails.md`](docs/guardrails.md) | ده گاردریل امنیتی چت‌بات با Guardrails AI (OWASP Top 10 for LLM، مجوز ابزار با RSA-2048) |
 | [`crewai-core/docs/rag-design.md`](crewai-core/docs/rag-design.md) | طراحی پایگاه دانش فارسی (RAG) |
 | [`crewai-core/docs/rag-upload-design.md`](crewai-core/docs/rag-upload-design.md) | طراحی بارگذاری اسناد |
 
@@ -83,6 +84,9 @@ docker compose up -d --build
 ```
 
 ## نکته امنیتی
+
+چت‌بات یک لایه گاردریل کامل دارد (تزریق پرامپت مستقیم و غیرمستقیم، جیلبریک، توهم، اطلاعات حساس، محتوای
+مضر، خروج از حوزه، اختیارات بیش از حد با مجوز امضاشده RSA-2048، مدیریت خروجی و سقف مصرف): [`docs/guardrails.md`](docs/guardrails.md).
 
 این سیستم آموزشی است. API منابع انسانی و مالی احراز هویت ندارند و اطلاعات شخصی (از جمله حقوق
 کارمندان و وضعیت مالی دانشجویان) را برمی‌گردانند. به همین دلیل در `docker-compose.yml` همه پورت‌ها
