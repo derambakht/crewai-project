@@ -40,7 +40,7 @@ def test_amounts_and_ids_are_not_pii():
 
 @pytest.mark.parametrize("secret", [
     "sk-proj-abcdefghijklmnopqrstuvwx1234",
-    "mcphub_kQ8C9eDabcdefghijklmn",
+    "mcphub_EXAMPLEexampleEXAMPLE00",
     "AKIAIOSFODNN7EXAMPLE",
     "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
     "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBg\n-----END PRIVATE KEY-----",
