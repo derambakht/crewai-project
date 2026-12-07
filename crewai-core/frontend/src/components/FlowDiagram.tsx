@@ -7,6 +7,7 @@ import {
   Position,
   ReactFlow,
   type Edge,
+  type ReactFlowInstance,
   type Node,
   type NodeProps,
 } from '@xyflow/react'
@@ -28,7 +29,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import type { FlowRunView, MethodRun, NodeStatus } from '../lib/trace'
 import type { FlowGraph, FlowNode } from '../lib/types'
 import { cx } from './ui'
@@ -238,9 +239,28 @@ export function FlowDiagram({
     [graph, view, anyRun],
   )
 
+  // refit when the panel changes size (full screen, window resize)
+  const box = useRef<HTMLDivElement>(null)
+  const flow = useRef<ReactFlowInstance<Node<MethodNodeData>, Edge> | null>(null)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => flow.current?.fitView({ padding: 0.08, duration: 200 }))
+    })
+    observer.observe(el)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [])
+
   return (
-    <div dir="ltr" className="h-full w-full">
+    <div ref={box} dir="ltr" className="h-full w-full">
       <ReactFlow
+        onInit={(instance) => (flow.current = instance)}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

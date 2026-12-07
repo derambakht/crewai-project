@@ -34,6 +34,14 @@ async function request<T>(path: string, init?: RequestInit & { json?: unknown })
     headers: json !== undefined ? { 'content-type': 'application/json' } : rest.headers,
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   })
+  if (res.status === 401) {
+    // public deployment: the session expired -> back to the landing page with the login form
+    const body = await res.clone().json().catch(() => null)
+    if (body?.detail?.reason === 'login_required') {
+      window.location.assign('/')
+      throw new ApiError(401, body.detail.message)
+    }
+  }
   if (!res.ok) {
     let detail = res.statusText
     try {

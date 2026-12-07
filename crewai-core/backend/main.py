@@ -29,13 +29,23 @@ load_dotenv(BACKEND_DIR / ".env")
 # shared with other projects); keep it inside this project.
 os.environ.setdefault("CREWAI_STORAGE_DIR", str(BACKEND_DIR / ".crewai"))
 
-from support_system import guardrails  # noqa: E402
+from support_system import guardrails, observability  # noqa: E402
 from support_system.flow import SupportFlow  # noqa: E402  (needs env vars loaded first)
 from support_system.samples import SAMPLES  # noqa: E402
 
 
 def run(message: str, student_id: str = "") -> None:
-    with guardrails.guard_session(client_id="cli", user_message=message) as session:
+    try:
+        _run(message, student_id)
+    finally:
+        observability.flush()  # send the Langfuse trace before the process exits
+
+
+def _run(message: str, student_id: str = "") -> None:
+    with (
+        observability.trace_run(message, run_id="cli", client_id="cli", source="cli") as trace,
+        guardrails.guard_session(client_id="cli", user_message=message) as session,
+    ):
         flow = SupportFlow()
         try:
             flow.kickoff(inputs={"message": message, "student_id": student_id})
@@ -43,7 +53,12 @@ def run(message: str, student_id: str = "") -> None:
             if not session.budget.exceeded:
                 raise
             print(guardrails.budget_message(session.budget.exceeded))
+            trace.finish(guardrails.budget_message(session.budget.exceeded),
+                         f"guardrails/budget_{session.budget.exceeded}", None, session)
             return
+        state = flow.state
+        trace.finish(state.final_response, state.handled_by,
+                     state.classification.category if state.classification else None, session)
 
     state = flow.state
     print("\n" + "#" * 70)
@@ -55,6 +70,8 @@ def run(message: str, student_id: str = "") -> None:
         for f in report["findings"]:
             print(f"   [{f['owasp'] or '-':5}] {f['check']:<22} {f['action']:<9} {f['message'][:90]}")
     print(f"Budget      : {session.budget.snapshot()}")
+    if trace.active:
+        print(f"Langfuse    : {trace.url or trace.trace_id}")
     if state.student_id:
         print(f"Student ID  : {state.student_id}")
     if state.human_decision:

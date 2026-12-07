@@ -25,6 +25,12 @@ guardrails-ai>=0.10,<0.11  # Guard + Validator framework (telemetry disabled in 
 cryptography>=42          # RSA-2048 signed tool grants (PS256), signed audit log and decisions
 httpx>=0.27               # SSRF-safe fetching of web pages for the knowledge base
 
+# ---- observability: Langfuse tracing (support_system/observability.py, docs/langfuse.md) ----
+# active only when LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY are set
+langfuse>=5.3,<6
+openinference-instrumentation-crewai>=1.1   # Flow / Crew / Agent / Task / tool spans
+openinference-instrumentation-openai>=0.1.78  # LLM generations: model, prompt, tokens, cost
+
 # ---- development only ----
 pytest>=8             # tests/rag
 uharfbuzz>=0.40       # Persian text shaping for scripts/generate_persian_pdf.py

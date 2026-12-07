@@ -61,6 +61,10 @@ docker compose up -d --build
 | [`docs/docker.md`](docs/docker.md) | اجرای همه سرویس‌ها با Docker Compose |
 | [`docs/development.md`](docs/development.md) | توسعه محلی بدون Docker، ساختار monorepo و قراردادها |
 | [`docs/guardrails.md`](docs/guardrails.md) | ده گاردریل امنیتی چت‌بات با Guardrails AI (OWASP Top 10 for LLM، مجوز ابزار با RSA-2048) |
+| [`docs/guardrails-visual.html`](docs/guardrails-visual.html) | راهنمای تصویری و تعاملی گاردریل‌ها: انیمیشن مسیر پیام در ۹ سناریو (در مرورگر باز کنید) |
+| [`docs/guardrails-implementation.md`](docs/guardrails-implementation.md) | راهنمای پیاده‌سازی گاردریل‌ها: هر ویژگی در کدام فایل و تابع، به کدام بخش وصل شده، تنظیمات و تست‌ها |
+| [`docker/server/README.md`](docker/server/README.md) | استقرار روی سرور اوبونتو با دامنه و HTTPS (Caddy، Basic Auth، Langfuse) با یک دستور |
+| [`docs/langfuse.md`](docs/langfuse.md) | مانیتورینگ با Langfuse: trace هر پیام (Flow، عامل‌ها، فراخوانی مدل، ابزار، RAG، گاردریل)، راه‌اندازی Cloud یا Self-hosted، سناریوهای تست |
 | [`crewai-core/docs/rag-design.md`](crewai-core/docs/rag-design.md) | طراحی پایگاه دانش فارسی (RAG) |
 | [`crewai-core/docs/rag-upload-design.md`](crewai-core/docs/rag-upload-design.md) | طراحی بارگذاری اسناد |
 

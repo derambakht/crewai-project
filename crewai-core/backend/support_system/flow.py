@@ -35,7 +35,7 @@ from typing import Literal
 
 from crewai.flow.flow import Flow, listen, or_, router, start
 
-from support_system import guardrails
+from support_system import guardrails, observability
 from support_system.crews.finance_crew import FinanceCrew
 from support_system.crews.hr_crew import HRCrew
 from support_system.crews.hr_crew.mcp_config import hr_enabled
@@ -61,6 +61,8 @@ KB_TOOL = "search_knowledge_base"
 
 # CrewAI hooks of the guardrails (tool grants, run budget) - once per process.
 guardrails.install()
+# Langfuse tracing (CrewAI + OpenAI instrumentation) - only when LANGFUSE_* keys are set.
+observability.setup()
 
 
 def current_message(message: str) -> str:

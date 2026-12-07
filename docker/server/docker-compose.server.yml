@@ -1,0 +1,57 @@
+# Public server: the platform of the root docker-compose.yml + HTTPS (Caddy) + self-hosted Langfuse.
+# See docker/server/README.md.
+#
+#   docker compose -f docker/langfuse/docker-compose.yml up -d                       # Langfuse first (network)
+#   docker compose -f docker-compose.yml -f docker/server/docker-compose.server.yml up -d --build
+#
+# Only Caddy publishes ports to the internet (80, 443). Every other service stays on 127.0.0.1
+# or inside the Docker networks.
+
+services:
+  crewai:
+    environment:
+      CORS_ORIGINS: https://${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      # rate limits per real client: Caddy replaces X-Forwarded-For with the client address
+      GUARDRAILS_TRUST_PROXY: "true"
+      # APP_ENV stays "development" on purpose: the knowledge base uses the local vector database in the
+      # crewai-rag volume (APP_ENV=production would require a Qdrant server, QDRANT_URL)
+      # Langfuse through the shared Docker network (keys stay in crewai-core/backend/.env)
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_UI_URL: https://langfuse.${SITE_DOMAIN}   # trace links shown in the API / CLI
+      LANGFUSE_TRACING_ENVIRONMENT: production
+      # login of the public site (api/auth.py): landing page + form, session cookie
+      APP_AUTH_USER: ${SITE_USER:-admin}
+      APP_AUTH_PASSWORD_HASH: ${APP_AUTH_PASSWORD_HASH:?run docker/server/setup_server.sh first}
+      APP_AUTH_SECRET: ${APP_AUTH_SECRET:?run docker/server/setup_server.sh first}
+    networks:
+      - default
+      - langfuse
+
+  caddy:
+    image: docker.io/caddy:2
+    restart: unless-stopped
+    depends_on:
+      - crewai
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@${SITE_DOMAIN}}
+    volumes:
+      - ./docker/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - default
+      - langfuse
+
+networks:
+  langfuse:
+    external: true
+    name: crewai-langfuse_default
+
+volumes:
+  caddy-data:
+  caddy-config:

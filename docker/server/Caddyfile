@@ -1,0 +1,53 @@
+# Reverse proxy of the public server (docker/server/README.md).
+# Caddy gets and renews the Let's Encrypt certificates by itself (ports 80 and 443 must be open
+# and the DNS A records must point to this server).
+#
+#   https://{$SITE_DOMAIN}            chatbot UI + API (crewai:8010); public landing page + login form
+#                                     (api/auth.py: session cookie, APP_AUTH_* in the compose environment)
+#   https://langfuse.{$SITE_DOMAIN}   Langfuse UI + ingestion API (own login, sign-up disabled)
+
+{
+	email {$ACME_EMAIL}
+	# Behind the Cloudflare proxy (orange cloud) every request comes from a Cloudflare address: take the
+	# visitor's address from CF-Connecting-IP, but only when the request really comes from Cloudflare
+	# (https://www.cloudflare.com/ips). Direct requests keep their own address. Cloudflare SSL/TLS mode
+	# must be "Full (strict)" - "Flexible" sends plain HTTP here and ends in a redirect loop.
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$SITE_DOMAIN}, www.{$SITE_DOMAIN} {
+	import security_headers
+	@www host www.{$SITE_DOMAIN}
+	redir @www https://{$SITE_DOMAIN}{uri} permanent
+
+	# No basic_auth here: the app shows a public landing page with its own login form and locks
+	# /api/* until the user logs in (api/auth.py).
+	encode zstd gzip
+	# SSE (/api/runs/{id}/stream) is flushed immediately; long runs wait for human input up to 15 min
+	reverse_proxy crewai:8010 {
+		# one trusted value for the rate limits (GUARDRAILS_TRUST_PROXY reads the first entry)
+		header_up X-Forwarded-For {client_ip}
+		flush_interval -1
+		transport http {
+			read_timeout 20m
+		}
+	}
+}
+
+langfuse.{$SITE_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	reverse_proxy langfuse-web:3000
+}

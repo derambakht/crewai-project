@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="دستیار هوشمند پشتیبانی آکادمی: پاسخ به مشکلات فنی، شکایت‌ها، امور مالی و منابع انسانی با تیمی از عامل‌های هوش مصنوعی">
+<title>پشتیبانی هوشمند CrewAI | ورود</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --brand: #4f46e5; --brand-2: #6366f1; --brand-soft: #eef2ff; --error: #dc2626; --error-soft: #fef2f2;
+    --technical: #0ea5e9; --law: #f59e0b; --finance: #10b981; --hr: #8b5cf6; --guard: #4f46e5; --human: #ec4899;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #020617; --card: #0f172a; --text: #e2e8f0; --muted: #94a3b8; --line: #1e293b;
+      --brand-soft: #1e1b4b; --error-soft: #450a0a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: 'Vazirmatn', system-ui, sans-serif; background: var(--bg); color: var(--text);
+    line-height: 1.8; font-variant-ligatures: none;
+  }
+  a { color: var(--brand-2); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* top bar */
+  header.top { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card) 85%, transparent);
+    backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 5; }
+  header.top .wrap { display: flex; align-items: center; gap: 10px; height: 60px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--brand), var(--technical)); font-weight: 800; }
+  .brand { font-weight: 800; font-size: 16px; }
+  .top .spacer { flex: 1; }
+  .top .go { font-size: 14px; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 10px;
+    background: var(--brand); color: #fff; }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; padding: 56px 0 40px; }
+  .hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 70%; height: 140%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--brand-2) 22%, transparent), transparent);
+    pointer-events: none; }
+  .hero .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; position: relative; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--brand-2);
+    background: var(--brand-soft); padding: 4px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.35; margin: 14px 0 12px; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--brand), var(--technical));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 22px; max-width: 560px; }
+  .teams { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .teams li { font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* login card */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px;
+    box-shadow: 0 20px 50px -20px rgb(15 23 42 / 0.25); }
+  .card h2 { margin: 0 0 4px; font-size: 20px; }
+  .card .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+  .field { position: relative; }
+  input[type=text], input[type=password] {
+    width: 100%; font: inherit; font-size: 16px; /* 16px: no zoom on iOS */ padding: 11px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); outline: none; direction: ltr; text-align: left;
+  }
+  input:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-2) 25%, transparent); }
+  .toggle { position: absolute; inset-block: 0; right: 6px; margin: auto; height: 34px; padding: 0 10px; border: 0;
+    border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .field input[type=password], .field input.pw { padding-right: 64px; }
+  button.submit { margin-top: 20px; width: 100%; font: inherit; font-size: 16px; font-weight: 700; color: #fff; border: 0;
+    border-radius: 12px; padding: 12px; cursor: pointer; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+  button.submit:disabled { opacity: .7; cursor: wait; }
+  .error { margin: 0 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--error-soft); color: var(--error);
+    font-size: 14px; font-weight: 600; }
+  .hint { margin: 14px 0 0; font-size: 12.5px; color: var(--muted); }
+
+  /* sections */
+  section.block { padding: 44px 0; }
+  section.block h2.title { font-size: 24px; margin: 0 0 6px; }
+  section.block p.desc { color: var(--muted); margin: 0 0 24px; }
+  .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .feature { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .feature .icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px;
+    margin-bottom: 10px; }
+  .feature h3 { margin: 0 0 4px; font-size: 16px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; padding: 0; list-style: none; }
+  .steps li { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px; }
+  .steps li::before { counter-increment: step; content: counter(step, persian); display: grid; place-items: center;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-2); font-weight: 800;
+    margin-bottom: 8px; }
+  .steps b { display: block; margin-bottom: 2px; }
+  .steps span { color: var(--muted); font-size: 14px; }
+  .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .trust div { border-radius: 16px; padding: 18px; background: var(--brand-soft); }
+  .trust b { display: block; margin-bottom: 4px; }
+  .trust span { font-size: 14px; color: var(--muted); }
+  footer { border-top: 1px solid var(--line); padding: 22px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+  @media (max-width: 900px) {
+    .hero { padding: 28px 0 24px; }
+    .hero .grid { grid-template-columns: 1fr; gap: 26px; }
+    .features, .steps { grid-template-columns: repeat(2, 1fr); }
+    .trust { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 16px; }
+    .features, .steps { grid-template-columns: 1fr; }
+    .card { padding: 20px; }
+    .lead { font-size: 15.5px; }
+    .top .go { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true">AI</div>
+    <div class="brand">پشتیبانی هوشمند CrewAI</div>
+    <div class="spacer"></div>
+    <a class="go" href="#login">ورود به سامانه</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap grid">
+      <div>
+        <span class="pill">✦ دستیار پشتیبانی آکادمی، با تیمی از عامل‌های هوش مصنوعی</span>
+        <h1>پاسخ دقیق و امن به <em>دانشجویان</em>، در چند ثانیه</h1>
+        <p class="lead">
+          پیام دانشجو را تیمی از عامل‌های هوشمند بررسی می‌کنند: مشکل فنی را حل می‌کنند، شکایت را با
+          قوانین آکادمی می‌سنجند، وضعیت مالی را از سیستم مالی می‌خوانند و پرسش‌های منابع انسانی را پاسخ می‌دهند.
+          تصمیم‌های حساس همیشه با انسان است.
+        </p>
+        <ul class="teams" aria-label="تیم‌ها">
+          <li><span class="dot" style="background:var(--technical)"></span>فنی</li>
+          <li><span class="dot" style="background:var(--law)"></span>شکایت و حقوقی</li>
+          <li><span class="dot" style="background:var(--finance)"></span>مالی</li>
+          <li><span class="dot" style="background:var(--hr)"></span>منابع انسانی</li>
+          <li><span class="dot" style="background:var(--guard)"></span>گاردریل امنیتی</li>
+        </ul>
+      </div>
+
+      <div class="card" id="login">
+        <h2>ورود به سامانه</h2>
+        <p class="sub">برای استفاده از چت‌بات و پنل پشت صحنه وارد شوید.</p>
+        {{ERROR}}
+        <form method="post" action="/auth/login" autocomplete="on" onsubmit="this.querySelector('button.submit').disabled=true">
+          <input type="hidden" name="next" value="{{NEXT}}">
+          <label for="username">نام کاربری</label>
+          <input id="username" name="username" type="text" value="{{USERNAME}}" autocomplete="username"
+                 autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <label for="password">رمز عبور</label>
+          <div class="field">
+            <input id="password" class="pw" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="toggle" aria-controls="password"
+                    onclick="const p=document.getElementById('password');const s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'پنهان':'نمایش'">نمایش</button>
+          </div>
+          <button class="submit" type="submit">ورود</button>
+        </form>
+        <p class="hint">این سامانه نسخه آزمایشی است. نام کاربری و رمز را از مدیر سامانه بگیرید.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2 class="title">چه کارهایی انجام می‌دهد؟</h2>
+      <p class="desc">هر پیام به تیم مناسب می‌رود و هر تیم از منابع معتبر خودش پاسخ می‌دهد.</p>
+      <div class="features">
+        <div class="feature">
+          <div class="icon" style="background:color-mix(in srgb,var(--technical) 15%,transparent)">🛠️</div>
+          <h3>پشتیبانی فنی</h3>
+          <p>مشکلات ورود، پخش ویدیو، شبکه و پایگاه داده با راهنمای رسمی پلتفرم حل می‌شود.</p>
+        </div>
+        <div class="feature">
+          <div class="icon" style="background:color-mix(in srgb,var(--law) 15%,transparent)">⚖️</div>
+          <h3>شکایت و بازگشت وجه</h3>
+          <p>شکایت‌ها با قوانین و سیاست‌های آکادمی سنجیده می‌شوند؛ موارد حساس به بررسی انسانی می‌روند.</p>
+        </div>
+        <div class="feature">
+          <div class="icon" style="background:color-mix(in srgb,var(--finance) 15%,transparent)">💳</div>
+          <h3>امور مالی</h3>
+          <p>وضعیت شهریه و اقساط مستقیم از سیستم مالی خوانده می‌شود، فقط با شماره دانشجویی معتبر.</p>
+        </div>
+        <div class="feature">
+          <div class="icon" style="background:color-mix(in srgb,var(--hr) 15%,transparent)">👥</div>
+          <h3>منابع انسانی</h3>
+          <p>آمار کارمندان، دپارتمان‌ها و مرخصی‌ها از سیستم منابع انسانی سازمان، فقط‌خواندنی.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2 class="title">مسیر یک پیام</h2>
+      <p class="desc">هر مرحله در پنل «پشت صحنه» به‌صورت زنده دیده می‌شود.</p>
+      <ol class="steps">
+        <li><b>بررسی امنیتی ورودی</b><span>تزریق پرامپت، جیلبریک، محتوای مضر و داده شخصی پیش از هر کاری بررسی می‌شود.</span></li>
+        <li><b>دسته‌بندی</b><span>عامل پذیرش تشخیص می‌دهد پیام فنی، شکایت، مالی یا منابع انسانی است.</span></li>
+        <li><b>پاسخ تیم تخصصی</b><span>تیم مربوط با جستجو در پایگاه دانش و ابزارهای سازمان پاسخ را می‌سازد.</span></li>
+        <li><b>بررسی خروجی</b><span>پاسخ از نظر نشت اطلاعات، توهم و قالب امن بررسی و بعد نمایش داده می‌شود.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap trust">
+      <div><b>🛡️ ده گاردریل امنیتی</b><span>بر پایه OWASP Top 10 برای برنامه‌های LLM؛ ابزارها فقط با مجوز امضاشده RSA اجرا می‌شوند.</span></div>
+      <div><b>🔒 حفظ حریم خصوصی</b><span>کد ملی، شماره کارت و موبایل پیش از رسیدن به مدل و در گزارش‌ها ماسک می‌شوند.</span></div>
+      <div><b>📈 قابل پایش</b><span>هر پاسخ با جزئیات مراحل، هزینه و تصمیم‌های امنیتی در Langfuse ثبت می‌شود.</span></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">پشتیبانی هوشمند CrewAI · نسخه آزمایشی</div>
+</footer>
+</body>
+</html>

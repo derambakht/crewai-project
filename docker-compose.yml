@@ -92,6 +92,10 @@ services:
       MCP_HUB_URL: http://mcp-hub:3000/mcp
       FINANCE_MCP_URL: http://finance-mcp:5200/mcp
       CORS_ORIGINS: http://localhost:8010,http://127.0.0.1:8010,http://localhost:5173,http://127.0.0.1:5173
+    # Langfuse running on the host (self-hosted): LANGFUSE_BASE_URL=http://host.docker.internal:3100
+    # in backend/.env (docs/langfuse.md). Needed on Linux; Docker Desktop has it already.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - crewai-data:/app/backend/data
       - crewai-rag:/app/backend/.rag

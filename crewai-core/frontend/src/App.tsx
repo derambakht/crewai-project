@@ -1,4 +1,4 @@
-import { IdCard, Menu, PanelLeftClose, PanelLeftOpen, Plug, X } from 'lucide-react'
+import { IdCard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plug, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Composer, EmptyState, MessageList } from './components/Chat'
 import { KnowledgePage } from './components/KnowledgePage'
@@ -44,6 +44,8 @@ export default function App() {
   const [health, setHealth] = useState<Health | null | undefined>(undefined)
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [traceOpen, setTraceOpen] = useState(() => storage('traceOpen', '1') === '1')
+  const [traceFull, setTraceFull] = useState(false)
+  const toggleTraceFull = useCallback(() => setTraceFull((f) => !f), [])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [dark, setDark] = useState(() => storage('theme', '') === 'dark' || (!storage('theme', '') && matchMedia('(prefers-color-scheme: dark)').matches))
@@ -272,6 +274,11 @@ export default function App() {
               {traceOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
             </IconButton>
           )}
+          {health?.auth?.enabled && (
+            <IconButton title="خروج" onClick={() => window.location.assign('/auth/logout')}>
+              <LogOut className="size-5" />
+            </IconButton>
+          )}
         </header>
 
         {route.view === 'kb' ? (
@@ -323,8 +330,24 @@ export default function App() {
 
       {/* behind the scenes */}
       {route.view === 'chat' && traceOpen && (
-        <section className="fixed inset-0 z-30 border-s border-slate-200 lg:static lg:inset-auto lg:z-auto lg:w-[44%] lg:max-w-[720px] lg:min-w-[420px] dark:border-slate-800">
-          <TracePanel runId={selectedRunId} graph={graph} onClose={() => setTraceOpen(false)} />
+        <section
+          className={cx(
+            'border-s border-slate-200 dark:border-slate-800',
+            traceFull
+              ? 'fixed inset-0 z-40'
+              : 'fixed inset-0 z-30 lg:static lg:inset-auto lg:z-auto lg:w-[44%] lg:max-w-[720px] lg:min-w-[420px]',
+          )}
+        >
+          <TracePanel
+            runId={selectedRunId}
+            graph={graph}
+            fullscreen={traceFull}
+            onToggleFullscreen={toggleTraceFull}
+            onClose={() => {
+              setTraceFull(false)
+              setTraceOpen(false)
+            }}
+          />
         </section>
       )}
 

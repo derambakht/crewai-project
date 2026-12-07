@@ -88,9 +88,15 @@ def retrieve_context(query: str, domains: list[str], caller: str) -> str:
     """Search for a Flow step; never raises (the crew continues without context)."""
     if not rag_enabled():
         return "The knowledge base is disabled (RAG_ENABLED=false)."
+    from support_system import observability
+
     try:
-        response = get_rag_service().search(query, domains=domains, caller=caller)
-        return format_context(response, caller)
+        with observability.observe("rag.retrieve", "retriever", input=query,
+                                   metadata={"domains": domains, "caller": caller}) as obs:
+            response = get_rag_service().search(query, domains=domains, caller=caller)
+            context = format_context(response, caller)
+            observability.update(obs, output=context)
+            return context
     except Exception as e:  # noqa: BLE001
         log.exception("Knowledge base search failed")
         return f"The knowledge base is temporarily unavailable ({e}). Answer carefully and do not invent policy details."

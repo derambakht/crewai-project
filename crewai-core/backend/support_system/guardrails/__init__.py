@@ -49,16 +49,40 @@ def install() -> None:
     _install()
 
 
+def _findings(findings) -> list[dict]:
+    return [{"check": f.check, "action": f.action, "severity": f.severity, "owasp": f.owasp} for f in findings]
+
+
 def screen_input(message: str, conversation: str = ""):
+    from support_system import observability
     from support_system.guardrails.guards import screen_input as _screen
 
-    return _screen(message, conversation)
+    # a "guardrail" observation in Langfuse (no-op without it); text is PII-masked on export
+    with observability.observe("guardrails.screen_input", "guardrail", input=message) as obs:
+        decision = _screen(message, conversation)
+        observability.update(
+            obs,
+            output={"allowed": decision.allowed, "reason": decision.reason, "redacted": decision.message != message,
+                    "findings": _findings(decision.findings)},
+            level=None if decision.allowed else "WARNING",
+        )
+        return decision
 
 
 def screen_output(answer: str, branch: str):
+    from support_system import observability
     from support_system.guardrails.guards import screen_output as _screen
 
-    return _screen(answer, branch)
+    with observability.observe("guardrails.screen_output", "guardrail", input=answer,
+                               metadata={"branch": branch}) as obs:
+        decision = _screen(answer, branch)
+        observability.update(
+            obs,
+            output={"blocked": decision.blocked, "changed": decision.text != answer,
+                    "findings": _findings(decision.findings)},
+            level="WARNING" if decision.blocked else None,
+        )
+        return decision
 
 
 def screen_context(text: str, source: str, stage: str = "context", record: bool = True):

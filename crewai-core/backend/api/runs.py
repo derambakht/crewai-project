@@ -29,7 +29,7 @@ from crewai.events.event_context import get_current_parent_id
 
 from api.store import ConversationStore, new_id, now, save_run
 from api.trace import TraceListener, clip, current_run_id, knowledge_sources, mcp_calls
-from support_system import guardrails
+from support_system import guardrails, observability
 from support_system.flow import SupportFlow
 from support_system.guardrails.agency.audit import audit
 from support_system.human_review import signed_decision
@@ -49,6 +49,7 @@ class Run:
         self.student_id = student_id
         self.client_id = client_id
         self.guardrails: dict[str, Any] | None = None
+        self.trace: observability.RunTrace = observability.RunTrace()  # Langfuse (no-op when off)
         self.status = "running"  # running | waiting_input | completed | failed
         self.created_at = now()
         self.events: list[dict[str, Any]] = []
@@ -134,7 +135,11 @@ class Run:
             "result": self.result,
             "assistant_message_id": self.assistant_message_id,
             "guardrails": self.guardrails,
+            "langfuse": self.langfuse(),
         }
+
+    def langfuse(self) -> dict[str, Any] | None:
+        return {"trace_id": self.trace.trace_id, "url": self.trace.url} if self.trace.active else None
 
 
 class RunManager:
@@ -222,9 +227,13 @@ class RunManager:
         token = current_run_id.set(run.id)
         run.emit("run_started", message=run.message, student_id=run.student_id)
         conversation = flow_message[len(run.message):].strip()
-        with guardrails.guard_session(
+        with observability.trace_run(
+            run.message, run_id=run.id, session_id=run.conversation_id, client_id=run.client_id, source="api",
+            metadata={"student_id_given": bool(run.student_id), "has_context": bool(conversation)},
+        ) as trace, guardrails.guard_session(
             run_id=run.id, client_id=run.client_id, user_message=run.message, conversation=conversation
         ) as session:
+            run.trace = trace
             try:
                 flow = SupportFlow(
                     reviewer=self._ui_reviewer(run),
@@ -250,6 +259,7 @@ class RunManager:
                     traceback.print_exc()
                     run.status = "failed"
                     error = f"{type(exc).__name__}: {exc}"
+                    trace.fail(error)
                     run.guardrails = {**session.report.to_dict(), "budget": session.budget.snapshot()}
                     self.conversations.update_message(
                         run.conversation_id,
@@ -280,6 +290,8 @@ class RunManager:
             run.result = {"message": run.message, "final_response": response, "handled_by": handled_by}
             category = None
         run.result["guardrails"] = run.guardrails
+        run.trace.finish(response, handled_by, category, session)
+        run.result["langfuse"] = run.langfuse()
         run.status = "completed"
         self.conversations.update_message(
             run.conversation_id,

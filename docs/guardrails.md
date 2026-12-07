@@ -6,7 +6,8 @@
 
 کد: [`crewai-core/backend/support_system/guardrails/`](../crewai-core/backend/support_system/guardrails/) ·
 تست‌ها: [`crewai-core/backend/tests/guardrails/`](../crewai-core/backend/tests/guardrails/) ·
-ارزیابی: [`crewai-core/backend/eval/guardrails_cases.jsonl`](../crewai-core/backend/eval/guardrails_cases.jsonl)
+ارزیابی: [`crewai-core/backend/eval/guardrails_cases.jsonl`](../crewai-core/backend/eval/guardrails_cases.jsonl) ·
+راهنمای پیاده‌سازی (هر گاردریل در کدام فایل و تابع): [`guardrails-implementation.md`](guardrails-implementation.md)
 
 ---
 

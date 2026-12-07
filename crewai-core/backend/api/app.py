@@ -52,11 +52,12 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from api import auth
 from api.flow_graph import flow_graph
 from api.mcp_registry import MCPError, MCPRegistry, stdio_allowed
 from api.runs import TERMINAL, RunManager
 from api.store import ConversationStore, load_run
-from support_system import guardrails
+from support_system import guardrails, observability
 from support_system.crews.finance_crew.mcp_config import describe_finance_mcp
 from support_system.crews.hr_crew.mcp_config import describe_hr_mcp
 from support_system.mcp_hub import HUB_NAME, hub_url
@@ -68,6 +69,8 @@ from support_system.samples import SAMPLE_TITLES, SAMPLES
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 app = FastAPI(title="CrewAI Support System API", version="1.0.0")
+# send buffered Langfuse traces before the server stops (no-op without Langfuse)
+app.router.on_shutdown.append(observability.shutdown)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -145,6 +148,8 @@ def health() -> dict[str, Any]:
         "mcp_allow_stdio": stdio_allowed(),
         "rag": _rag_health(),
         "guardrails": guardrails_summary(),
+        "langfuse": observability.status(),
+        "auth": {"enabled": auth.enabled()},
     }
 
 
@@ -232,6 +237,10 @@ def client_id(request: Request) -> str:
         if forwarded:
             return forwarded
     return request.client.host if request.client else "unknown"
+
+
+# Public deployment: landing page + login form + session cookie (off without APP_AUTH_PASSWORD_HASH)
+auth.install(app, client_id)
 
 
 def _too_many(decision) -> HTTPException:  # noqa: ANN001

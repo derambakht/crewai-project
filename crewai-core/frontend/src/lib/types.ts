@@ -319,6 +319,7 @@ export interface Health {
   mcp_allow_stdio: boolean
   rag?: { backend: string | null; ready: boolean; error: string | null } | null
   guardrails?: { enabled: boolean; mode: string; judge: string; moderation: string; tool_policy: string }
+  auth?: { enabled: boolean }
 }
 
 export interface FlowNode {

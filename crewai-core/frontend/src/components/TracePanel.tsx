@@ -1,4 +1,4 @@
-import { Activity, Brain, Clock, Coins, Database, GitFork, ListTree, Plug, Radio, Users, X } from 'lucide-react'
+import { Activity, Brain, Clock, Coins, Database, GitFork, ListTree, Maximize2, Minimize2, Plug, Radio, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useRun } from '../lib/runStore'
 import { buildTree, currentStep, flowView, formatDuration, graphMaps, runStats, type Step } from '../lib/trace'
@@ -20,10 +20,15 @@ export function TracePanel({
   runId,
   graph,
   onClose,
+  fullscreen = false,
+  onToggleFullscreen,
 }: {
   runId: string | null
   graph?: FlowGraph
   onClose?: () => void
+  /** the panel covers the whole window: diagram and details side by side */
+  fullscreen?: boolean
+  onToggleFullscreen?: () => void
 }) {
   const run = useRun(runId)
   const [tab, setTab] = useState<Tab>('flow')
@@ -51,6 +56,14 @@ export function TracePanel({
 
   const select = (s: Step) => setSelectedId(s.id)
 
+  // Esc leaves full screen
+  useEffect(() => {
+    if (!fullscreen || !onToggleFullscreen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onToggleFullscreen()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [fullscreen, onToggleFullscreen])
+
   return (
     <aside className="flex h-full min-h-0 flex-col bg-white dark:bg-slate-900">
       {/* header */}
@@ -59,6 +72,16 @@ export function TracePanel({
         <h2 className="text-sm font-bold">پشت صحنه درخواست</h2>
         {run && <RunStatusBadge status={run.status} />}
         <div className="flex-1" />
+        {onToggleFullscreen && (
+          <IconButton
+            title={fullscreen ? 'خروج از تمام‌صفحه (Esc)' : 'تمام‌صفحه'}
+            // below lg the panel already covers the screen
+            className={fullscreen ? undefined : 'hidden lg:inline-flex'}
+            onClick={onToggleFullscreen}
+          >
+            {fullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+          </IconButton>
+        )}
         {onClose && (
           <IconButton title="بستن" onClick={onClose}>
             <X className="size-4" />
@@ -102,53 +125,60 @@ export function TracePanel({
             <div className="border-b border-slate-100 px-3 py-1.5 dark:border-slate-800">
               <FlowLegend />
             </div>
-            <div className="relative min-h-0 flex-3">
-              {graph ? (
-                <FlowDiagram
-                  graph={graph}
-                  view={run ? view : undefined}
-                  selectedMethod={focusMethod}
-                  onSelectMethod={(m) => {
-                    setSelectedMethod(m)
-                    setSelectedId(view.methods[m]?.step?.id ?? null)
-                  }}
-                />
-              ) : (
-                <EmptyHint>در حال بارگذاری نمودار…</EmptyHint>
-              )}
-            </div>
-            <div className="min-h-0 flex-2 overflow-y-auto border-t border-slate-200 p-3 dark:border-slate-800">
-              {!run ? (
-                <EmptyHint icon={<GitFork className="size-6" />}>
-                  این نمودار مستقیماً از ساختار SupportFlow در CrewAI ساخته شده است.
-                  <br />
-                  پیامی بفرستید تا مسیر پردازش آن را به‌صورت زنده ببینید.
-                </EmptyHint>
-              ) : selected && selected.kind !== 'method' ? (
-                <div className="space-y-3">
-                  <button className="text-xs text-indigo-600 hover:underline" onClick={() => setSelectedId(null)}>
-                    → بازگشت به مراحل «{methodStep?.title}»
-                  </button>
-                  <StepDetails step={selected} graph={graph} />
-                </div>
-              ) : methodStep ? (
-                <div className="space-y-2">
-                  <StepDetails step={methodStep} graph={graph} />
-                  {methodStep.children.length > 0 && (
-                    <div className="rounded-lg border border-slate-200 p-1.5 dark:border-slate-800">
-                      <Timeline roots={methodStep.children} selectedId={selectedId} onSelect={select} live={live} />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <EmptyHint>روی یک مرحله در نمودار کلیک کنید.</EmptyHint>
-              )}
+            <div className={cx('flex min-h-0 flex-1', fullscreen ? 'flex-col lg:flex-row' : 'flex-col')}>
+              <div className="relative min-h-0 flex-3">
+                {graph ? (
+                  <FlowDiagram
+                    graph={graph}
+                    view={run ? view : undefined}
+                    selectedMethod={focusMethod}
+                    onSelectMethod={(m) => {
+                      setSelectedMethod(m)
+                      setSelectedId(view.methods[m]?.step?.id ?? null)
+                    }}
+                  />
+                ) : (
+                  <EmptyHint>در حال بارگذاری نمودار…</EmptyHint>
+                )}
+              </div>
+              <div
+                className={cx(
+                  'min-h-0 overflow-y-auto border-slate-200 p-3 dark:border-slate-800',
+                  fullscreen ? 'flex-2 border-t lg:w-[min(560px,38%)] lg:flex-none lg:border-t-0 lg:border-s' : 'flex-2 border-t',
+                )}
+              >
+                {!run ? (
+                  <EmptyHint icon={<GitFork className="size-6" />}>
+                    این نمودار مستقیماً از ساختار SupportFlow در CrewAI ساخته شده است.
+                    <br />
+                    پیامی بفرستید تا مسیر پردازش آن را به‌صورت زنده ببینید.
+                  </EmptyHint>
+                ) : selected && selected.kind !== 'method' ? (
+                  <div className="space-y-3">
+                    <button className="text-xs text-indigo-600 hover:underline" onClick={() => setSelectedId(null)}>
+                      → بازگشت به مراحل «{methodStep?.title}»
+                    </button>
+                    <StepDetails step={selected} graph={graph} />
+                  </div>
+                ) : methodStep ? (
+                  <div className="space-y-2">
+                    <StepDetails step={methodStep} graph={graph} />
+                    {methodStep.children.length > 0 && (
+                      <div className="rounded-lg border border-slate-200 p-1.5 dark:border-slate-800">
+                        <Timeline roots={methodStep.children} selectedId={selectedId} onSelect={select} live={live} />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <EmptyHint>روی یک مرحله در نمودار کلیک کنید.</EmptyHint>
+                )}
+              </div>
             </div>
           </div>
         )}
 
         {tab === 'timeline' && (
-          <div className="flex h-full flex-col">
+          <div className={cx('flex h-full', fullscreen ? 'flex-col lg:flex-row' : 'flex-col')}>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {tree.roots.length ? (
                 <Timeline roots={tree.roots} selectedId={selectedId} onSelect={select} live={live} />
@@ -157,7 +187,14 @@ export function TracePanel({
               )}
             </div>
             {selected && (
-              <div className="max-h-[55%] overflow-y-auto border-t border-slate-200 p-3 dark:border-slate-800">
+              <div
+                className={cx(
+                  'overflow-y-auto border-slate-200 p-3 dark:border-slate-800',
+                  fullscreen
+                    ? 'max-h-[55%] border-t lg:max-h-none lg:w-[min(640px,45%)] lg:border-t-0 lg:border-s'
+                    : 'max-h-[55%] border-t',
+                )}
+              >
                 <StepDetails step={selected} graph={graph} />
               </div>
             )}
