@@ -50,6 +50,28 @@ def _spans(exp: InMemorySpanExporter) -> dict[str, dict]:
     return {s.name: {"attrs": dict(s.attributes), "span": s} for s in exp.get_finished_spans()}
 
 
+# ---------------------------------------------------------------- field masking (tool results)
+def test_sensitive_json_fields_are_masked_plain_and_escaped():
+    raw = '{"studentId":1,"fullName":"علی","nationalCode":"0012345678","mobile":"09120000000","salary":45000000,"totalPaid":8000000}'
+    out = observability.mask_text(raw)
+    assert "0012345678" not in out and "09120000000" not in out and "45000000" not in out
+    assert '"studentId":1' in out and '"totalPaid":8000000' in out  # non-sensitive fields untouched
+    escaped = observability.mask_text('{"output": "{\\"nationalCode\\": \\"0012345678\\", \\"totalAmount\\": 12000000}"}')
+    assert "0012345678" not in escaped and "12000000" in escaped
+
+
+def test_foreign_spans_get_the_environment_and_untraced_suppresses(exporter, monkeypatch):
+    from opentelemetry import context as otel_context
+
+    tracer = observability._client._otel_tracer  # same provider the instrumentors use
+    with tracer.start_as_current_span("ChatCompletion"):
+        pass
+    assert _spans(exporter)["ChatCompletion"]["attrs"]["langfuse.environment"] == observability.environment()
+    with observability.untraced():
+        assert otel_context.get_value(otel_context._SUPPRESS_INSTRUMENTATION_KEY) is True
+    assert not otel_context.get_value(otel_context._SUPPRESS_INSTRUMENTATION_KEY)
+
+
 # ---------------------------------------------------------------- off by default
 def test_disabled_without_keys_is_a_no_op():
     assert observability.enabled() is False

@@ -637,7 +637,8 @@ def _start_rag() -> None:
     def warm() -> None:
         global _rag_startup_error
         try:
-            service.warm_up()
+            with observability.untraced():  # indexing / warm-up calls are not user requests
+                service.warm_up()
             print(f"[rag] ready: {service.store.backend} {service.settings.collection}")
         except Exception as exc:  # noqa: BLE001
             _rag_startup_error = str(exc)

@@ -34,6 +34,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 import threading
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
@@ -84,16 +85,68 @@ def _secret_env_vars() -> tuple[str, ...]:
     return names + ("LANGFUSE_SECRET_KEY",)
 
 
+def _sensitive_fields() -> frozenset[str]:
+    try:
+        from support_system.guardrails.config import get_settings
+
+        names = get_settings().sensitive_fields
+    except Exception:  # noqa: BLE001
+        from support_system.guardrails.config import DEFAULT_SENSITIVE_FIELDS
+
+        names = DEFAULT_SENSITIVE_FIELDS.split(",")
+    return frozenset(re.sub(r"[^a-z0-9]", "", n.lower()) for n in names if n.strip())
+
+
+# A JSON key ("key": or, when the JSON sits escaped inside another string, \"key\":) - values are read separately,
+# so the value of a non-sensitive field (which may itself hold escaped JSON) is still scanned.
+_JSON_KEY = re.compile(r'(?P<q>\\?")(?P<key>[A-Za-z][A-Za-z0-9_\-]*)(?P=q)\s*:\s*')
+_JSON_NUMBER = re.compile(r"-?\d[\d.]*")
+
+
+def _mask_fields(text: str) -> str:
+    """Mask the values of sensitive JSON fields (nationalCode, mobile, salary, ...) - names the guardrails use for tool results."""
+    if '"' not in text:
+        return text
+    from support_system.guardrails.detectors.pii import LABELS_FA, _alias
+
+    keys = _sensitive_fields()
+    out, pos = [], 0
+    for m in _JSON_KEY.finditer(text):
+        if m.start() < pos or re.sub(r"[^a-z0-9]", "", m["key"].lower()) not in keys:
+            continue
+        q, start = m["q"], m.end()
+        if text.startswith(q, start):
+            close = text.find(q, start + len(q))
+            if q == '"':  # skip escaped quotes inside a plain JSON string
+                while close != -1 and text[close - 1] == "\\":
+                    close = text.find(q, close + 1)
+            if close == -1 or close == start + len(q):  # unterminated or empty string
+                continue
+            end, quote = close + len(q), q
+        elif num := _JSON_NUMBER.match(text, start):
+            end, quote = num.end(), ""
+        else:
+            continue
+        label = f"[{LABELS_FA.get(_alias(m['key']), 'محرمانه')} محرمانه]"
+        out.append(text[pos:start] + f"{quote or q}{label}{quote or q}")
+        pos = end
+    if not out:
+        return text
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def mask_text(text: str) -> str:
     """The text with personal data and secrets replaced by masked labels."""
     if not text or len(text) < 6:
         return text
     from support_system.guardrails.detectors.pii import redact, scan_pii
 
-    scan = scan_pii(text[:_MAX_SCAN_CHARS], secret_env_vars=_secret_env_vars())
+    head, tail = _mask_fields(text[:_MAX_SCAN_CHARS]), text[_MAX_SCAN_CHARS:]
+    scan = scan_pii(head, secret_env_vars=_secret_env_vars())
     if not scan.matches:
-        return text
-    return redact(text[:_MAX_SCAN_CHARS], scan) + text[_MAX_SCAN_CHARS:]
+        return head + tail
+    return redact(head, scan) + tail
 
 
 def _mask_otel_spans(*, params: Any) -> Any:
@@ -121,6 +174,41 @@ def _mask_otel_spans(*, params: Any) -> Any:
 # ---------------------------------------------------------------------------
 # setup
 # ---------------------------------------------------------------------------
+class _EnvironmentTagger:
+    """Span processor: sets langfuse.environment on every span that does not carry one."""
+
+    def __init__(self, env: str) -> None:
+        self.env = env
+
+    def on_start(self, span: Any, parent_context: Any = None) -> None:
+        if not (span.attributes or {}).get("langfuse.environment"):
+            span.set_attribute("langfuse.environment", self.env)
+
+    def on_end(self, span: Any) -> None:
+        pass
+
+    def _on_ending(self, span: Any) -> None:
+        pass
+
+    def shutdown(self) -> None:
+        pass
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return True
+
+
+@contextmanager
+def untraced() -> Iterator[None]:
+    """Do not trace the LLM / embedding calls made inside (start-up indexing and warm-up are not user requests)."""
+    from opentelemetry import context as otel_context
+
+    token = otel_context.attach(otel_context.set_value(otel_context._SUPPRESS_INSTRUMENTATION_KEY, True))
+    try:
+        yield
+    finally:
+        otel_context.detach(token)
+
+
 def setup(span_exporter: Any = None, instrument: bool = True) -> Any:
     """Create the Langfuse client and instrument CrewAI + OpenAI. Safe to call many times.
 
@@ -160,6 +248,9 @@ def setup(span_exporter: Any = None, instrument: bool = True) -> Any:
                 span_exporter=span_exporter,
                 debug=_flag("LANGFUSE_DEBUG", False),
             )
+            # Langfuse tags only its own spans with the environment; tag the CrewAI/OpenAI spans too,
+            # or their traces and sessions land in "default".
+            provider.add_span_processor(_EnvironmentTagger(environment()))
             if instrument:
                 CrewAIInstrumentor().instrument(tracer_provider=provider, skip_dep_check=True)
                 OpenAIInstrumentor().instrument(tracer_provider=provider)
