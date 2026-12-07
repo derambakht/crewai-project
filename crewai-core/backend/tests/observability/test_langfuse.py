@@ -19,7 +19,8 @@ from support_system.guardrails import config
 @pytest.fixture(autouse=True)
 def clean(monkeypatch, tmp_path):
     for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_ENABLED", "LANGFUSE_BASE_URL",
-                 "LANGFUSE_HOST", "LANGFUSE_SAMPLE_RATE", "LANGFUSE_MASK_PII", "OPENAI_API_KEY"):
+                 "LANGFUSE_HOST", "LANGFUSE_SAMPLE_RATE", "LANGFUSE_MASK_PII", "OPENAI_API_KEY",
+                 "LANGSMITH_API_KEY", "LANGSMITH_ENABLED", "LANGSMITH_MASK_PII"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("GUARDRAILS_KEYS_DIR", str(tmp_path / "keys"))
     monkeypatch.setenv("GUARDRAILS_AUDIT_FILE", str(tmp_path / "audit.jsonl"))

@@ -43,6 +43,7 @@
 git clone https://github.com/derambakht/crewai-project.git /opt/crewai-project
 cd /opt/crewai-project
 cp crewai-core/backend/.env.example crewai-core/backend/.env   # OPENAI_API_KEY و MCP_HUB_TOKEN را پر کنید
+# اختیاری: LANGSMITH_API_KEY (و LANGSMITH_PROJECT) برای ارسال traceها به LangSmith کنار Langfuse (docs/langsmith.md)
 sudo bash docker/server/setup_server.sh example.com
 ```
 

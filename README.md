@@ -65,6 +65,7 @@ docker compose up -d --build
 | [`docs/guardrails-implementation.md`](docs/guardrails-implementation.md) | راهنمای پیاده‌سازی گاردریل‌ها: هر ویژگی در کدام فایل و تابع، به کدام بخش وصل شده، تنظیمات و تست‌ها |
 | [`docker/server/README.md`](docker/server/README.md) | استقرار روی سرور اوبونتو با دامنه و HTTPS (Caddy، Basic Auth، Langfuse) با یک دستور |
 | [`docs/langfuse.md`](docs/langfuse.md) | مانیتورینگ با Langfuse: trace هر پیام (Flow، عامل‌ها، فراخوانی مدل، ابزار، RAG، گاردریل)، راه‌اندازی Cloud یا Self-hosted، سناریوهای تست |
+| [`docs/langsmith.md`](docs/langsmith.md) | مانیتورینگ با LangSmith کنار Langfuse (یا به‌تنهایی): همان traceها از راه OpenTelemetry، ماسک PII، اسکریپت بررسی اتصال |
 | [`crewai-core/docs/rag-design.md`](crewai-core/docs/rag-design.md) | طراحی پایگاه دانش فارسی (RAG) |
 | [`crewai-core/docs/rag-upload-design.md`](crewai-core/docs/rag-upload-design.md) | طراحی بارگذاری اسناد |
 

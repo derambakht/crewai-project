@@ -149,6 +149,7 @@ def health() -> dict[str, Any]:
         "rag": _rag_health(),
         "guardrails": guardrails_summary(),
         "langfuse": observability.status(),
+        "langsmith": observability.langsmith_status(),
         "auth": {"enabled": auth.enabled()},
     }
 
